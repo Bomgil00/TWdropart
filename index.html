@@ -545,6 +545,13 @@ function drawTenCellGuides(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
  if(rows%10!==0){let py=offsetY+rows*cellH;ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+cols*cellW,py)}
  ctx.stroke();ctx.restore();
 }
+function drawIsoItemSprite(sprite,centerX,centerY,cellHalfW,cellHalfH){
+ // 마름모 셀의 안쪽 영역에 원본 비율을 유지해 아이템 전체가 들어오도록 맞춥니다.
+ const maxW=Math.max(1,cellHalfW*.9),maxH=Math.max(1,cellHalfH*.9);
+ const sw0=sprite.naturalWidth||sprite.width,sh0=sprite.naturalHeight||sprite.height;
+ const fit=Math.min(maxW/sw0,maxH/sh0),dw=sw0*fit,dh=sh0*fit;
+ ctx.drawImage(sprite,centerX-dw/2,centerY-dh/2,dw,dh);
+}
 function renderPaint(){
 let g=paintGeometry(),{iso,tw,th,cw,ch,W,H,pad}=g,scale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));
 c.width=Math.max(1,Math.floor(W*scale));c.height=Math.max(1,Math.floor(H*scale));outputScale=scale;
@@ -567,10 +574,16 @@ for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
  let cx=iso?(x-y+paintRows)*cw+cw:x*tw+tw/2,cy=iso?(x+y)*ch+ch:y*tw+tw/2;
  if(itemIcons[idx]){
   let sprite=itemIcons[idx],sw,sh,centerX,centerY;
-  if(iso){sw=tw;sh=sw*sprite.height/sprite.width;centerX=pad+cx;centerY=pad+cy-sh/2;}
-  else{let fit=Math.min(tw/sprite.width,tw/sprite.height);sw=sprite.width*fit;sh=sprite.height*fit;centerX=pad+x*tw+tw/2;centerY=pad+y*tw+tw/2;}
-  const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
-  ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
+  if(iso){
+   centerX=pad+cx;centerY=pad+cy;
+   const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
+   ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);
+   drawIsoItemSprite(sprite,0,0,cw,ch);ctx.restore();
+  }else{
+   let fit=Math.min(tw/sprite.width,tw/sprite.height);sw=sprite.width*fit;sh=sprite.height*fit;centerX=pad+x*tw+tw/2;centerY=pad+y*tw+tw/2;
+   const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
+   ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
+  }
  }else{
   ctx.fillStyle=colors[idx]||'#888';if(iso){ctx.beginPath();ctx.moveTo(pad+cx,pad+cy-ch);ctx.lineTo(pad+cx+cw,pad+cy);ctx.lineTo(pad+cx,pad+cy+ch);ctx.lineTo(pad+cx-cw,pad+cy);ctx.closePath();ctx.fill()}else ctx.fillRect(pad+x*tw,pad+y*tw,tw,tw);
  }
@@ -864,7 +877,7 @@ $('paintShape').value=iso?'iso':'square';
 
 paintPlaced=new Map(cells.map(q=>[(q.x-1)+','+(q.y-1),q.index]));
 paintHistory=[];paintRedo=[];}
-let map=new Map(cells.map(q=>[q.x+','+q.y,q]));for(let sum=0;sum<cols+rows-1;sum++)for(let y=0;y<rows;y++){let x=sum-y;if(x<0||x>=cols)continue;let cell=map.get((x+1)+','+(y+1));if(!cell)continue;let px=iso?(x-y+rows)*cw+cw:(x*cw),py=iso?(x+y)*ch+ch:(y*ch);let sprite=itemIcons[cell.index];if(sprite){if(iso){/* 아이소메트릭 아이콘은 기존 표시 방식으로 복원: 타일 너비 기준, 셀 기준점 아래쪽에 정렬 */const dw=tw,dh=dw*sprite.height/sprite.width;ctx.drawImage(sprite,px-dw/2,py-dh,dw,dh)}else{let fit=Math.min(tw/sprite.width,tw/sprite.height),dw=sprite.width*fit,dh=sprite.height*fit;ctx.drawImage(sprite,px+(tw-dw)/2,py+(tw-dh)/2,dw,dh)}}else{ctx.fillStyle=cell.color;if(iso){ctx.beginPath();ctx.moveTo(px,py-ch);ctx.lineTo(px+cw,py);ctx.lineTo(px,py+ch);ctx.lineTo(px-cw,py);ctx.closePath();ctx.fill();ctx.strokeStyle='#0004';ctx.lineWidth=.7;ctx.stroke()}else{ctx.fillRect(px,py,cw,ch);ctx.strokeStyle='#ffffff80';ctx.lineWidth=1;ctx.strokeRect(px,py,cw,ch)}}}if(showGridLines){if(iso)drawGridOverlay(cols,rows,cw,ch,0,0,true);else drawTenCellGuides(cols,rows,cw,ch,0,0);}$('summary').textContent=`${cols} × ${rows}칸 · ${cells.length}개 배치 · 색상 ${colors.length}종`;$('materialTotal').textContent='\uCD1D \uC7AC\uB8CC: '+cells.length+'\uAC1C';updateMaterialBreakdown();const autoCounts=Array(itemNames.length).fill(0);cells.forEach(cell=>{if(Number.isInteger(cell.index)&&cell.index>=0&&cell.index<autoCounts.length)autoCounts[cell.index]++});$('paintItemCountTotal').textContent='전체 배치 아이템: '+cells.length+'개 ('+autoCounts.filter(n=>n>0).length+'종)';const autoCountBox=$('paintItemCountBreakdown');autoCountBox.replaceChildren();autoCounts.forEach((n,i)=>{if(!n)return;const row=document.createElement('div');row.className='materialRow';const nm=document.createElement('span');nm.textContent=itemNames[i];const ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);autoCountBox.append(row)});if(!cells.length)autoCountBox.textContent='배치된 아이템이 없습니다.';$('status').textContent=outputScale<.999?('도안 해상도를 '+Math.round(outputScale*100)+'%로 조정했습니다. ('+c.width+' × '+c.height+'px) 크기로 저장됩니다.'):('PNG \uBBF8\uB9AC\uBCF4\uAE30\uC640 \uC800\uC7A5 \uD30C\uC77C\uC5D0 \uC544\uC774\uD15C \uADF8\uB9BC\uC774 \uD45C\uC2DC\uB429\uB2C8\uB2E4.');}
+let map=new Map(cells.map(q=>[q.x+','+q.y,q]));for(let sum=0;sum<cols+rows-1;sum++)for(let y=0;y<rows;y++){let x=sum-y;if(x<0||x>=cols)continue;let cell=map.get((x+1)+','+(y+1));if(!cell)continue;let px=iso?(x-y+rows)*cw+cw:(x*cw),py=iso?(x+y)*ch+ch:(y*ch);let sprite=itemIcons[cell.index];if(sprite){if(iso){drawIsoItemSprite(sprite,px,py,cw,ch)}else{let fit=Math.min(tw/sprite.width,tw/sprite.height),dw=sprite.width*fit,dh=sprite.height*fit;ctx.drawImage(sprite,px+(tw-dw)/2,py+(tw-dh)/2,dw,dh)}}else{ctx.fillStyle=cell.color;if(iso){ctx.beginPath();ctx.moveTo(px,py-ch);ctx.lineTo(px+cw,py);ctx.lineTo(px,py+ch);ctx.lineTo(px-cw,py);ctx.closePath();ctx.fill();ctx.strokeStyle='#0004';ctx.lineWidth=.7;ctx.stroke()}else{ctx.fillRect(px,py,cw,ch);ctx.strokeStyle='#ffffff80';ctx.lineWidth=1;ctx.strokeRect(px,py,cw,ch)}}}if(showGridLines){if(iso)drawGridOverlay(cols,rows,cw,ch,0,0,true);else drawTenCellGuides(cols,rows,cw,ch,0,0);}$('summary').textContent=`${cols} × ${rows}칸 · ${cells.length}개 배치 · 색상 ${colors.length}종`;$('materialTotal').textContent='\uCD1D \uC7AC\uB8CC: '+cells.length+'\uAC1C';updateMaterialBreakdown();const autoCounts=Array(itemNames.length).fill(0);cells.forEach(cell=>{if(Number.isInteger(cell.index)&&cell.index>=0&&cell.index<autoCounts.length)autoCounts[cell.index]++});$('paintItemCountTotal').textContent='전체 배치 아이템: '+cells.length+'개 ('+autoCounts.filter(n=>n>0).length+'종)';const autoCountBox=$('paintItemCountBreakdown');autoCountBox.replaceChildren();autoCounts.forEach((n,i)=>{if(!n)return;const row=document.createElement('div');row.className='materialRow';const nm=document.createElement('span');nm.textContent=itemNames[i];const ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);autoCountBox.append(row)});if(!cells.length)autoCountBox.textContent='배치된 아이템이 없습니다.';$('status').textContent=outputScale<.999?('도안 해상도를 '+Math.round(outputScale*100)+'%로 조정했습니다. ('+c.width+' × '+c.height+'px) 크기로 저장됩니다.'):('PNG \uBBF8\uB9AC\uBCF4\uAE30\uC640 \uC800\uC7A5 \uD30C\uC77C\uC5D0 \uC544\uC774\uD15C \uADF8\uB9BC\uC774 \uD45C\uC2DC\uB429\uB2C8\uB2E4.');}
 function loadPicture(f,source){if(!f||!f.type.startsWith('image/'))return;hiddenImageColors.clear();let u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;paintInitialized=false;render();$('status').textContent=(source==='paste'?'\uBD99\uC5EC\uB123\uC740':'\uBD88\uB7EC\uC628')+' \uADF8\uB9BC\uC73C\uB85C \uB3C4\uC548\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4. \uCCB4\uD06C\uB41C \uC544\uC774\uD15C '+activeItems.filter(Boolean).length+'\uC885\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.';URL.revokeObjectURL(u)};im.onerror=()=>{$('status').textContent='\uC774\uBBF8\uC9C0\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. PNG \uB610\uB294 JPG \uD30C\uC77C\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.';URL.revokeObjectURL(u)};im.src=u}$('file').onchange=e=>loadPicture(e.target.files[0],'file');window.addEventListener('paste',e=>{let files=[...(e.clipboardData?.items||[])].filter(x=>x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);if(files.length){e.preventDefault();loadPicture(files[0],'paste')}});function updateShapeButtons(){for(const [id,value] of [['gridShapeButtons',$('gridShape').value],['paintShapeButtons',$('paintShape').value]])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shape===value)));}function updateModeUI(){
  let mode=$('mode').value,paint=mode==='paint',imageMode=mode==='image',gridMode=!paint&&!imageMode;
  updateShapeButtons();
@@ -1027,12 +1040,9 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7VLuZ
       const im=new Image();
       im.onload=()=>{
         itemIcons[i]=im;
-        // 서버 등록 아이템도 자동 색상 설정이 기본값입니다.
-        // DB에 autoColor:false가 명시된 경우에만 관리자가 지정한 색상을 유지합니다.
-        if(customAutoColor[i]){
-          try{colors[i]=getDominantItemColor(im)}
-          catch(err){console.warn('아이템 대표 색상 감지 실패:',name,err)}
-        }
+        // Drive 썸네일은 외부 출처 이미지이므로 브라우저 캔버스에서 픽셀을
+        // 다시 읽으면 CORS 보안 오류가 날 수 있습니다. 대표 색상은 관리자 화면에서
+        // 원본 업로드 파일을 분석해 시트에 저장한 값을 그대로 사용합니다.
         drawPalette();drawPaintItems();
         if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
         render();
