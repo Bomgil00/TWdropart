@@ -262,10 +262,39 @@ const CUSTOM_ITEMS_STORAGE_KEY="dropArtCustomItems_v1";
 function getCustomItemEntries(){
  const entries=[];
  for(let i=builtInItemCount;i<itemNames.length;i++){
-  if(i===breadIndex)continue;
+  if(i===breadIndex||serverManagedItemIndices.has(i))continue;
   const icon=itemIcons[i];
   let data=customItemRawData[i]||"";try{if(icon)data=icon.toDataURL?icon.toDataURL("image/png"):icon.src||data}catch(e){}
-  if(data)entries.push({name:itemNames[i],color:colors[i]||"#888888",icon:data,autoColor:customAutoColor[i]!==false});
+  if(data&&/^data:image\//i.test(data))entries.push({name:itemNames[i],color:colors[i]||"#888888",icon:data,autoColor:customAutoColor[i]!==false});
+ }
+ return entries;
+}
+
+// 최초 이전 전용: HTML 내장 기본 아이템 29종 + 식빵 + 개인 추가 아이템을 모두 수집합니다.
+// 기본 아이템 이미지는 iconData의 원본 PNG base64를 사용하므로 이미지 로딩 완료를 기다릴 필요가 없습니다.
+function getAllItemEntriesForImport(){
+ const entries=[];
+ const seen=new Set();
+ for(let i=0;i<itemNames.length;i++){
+  const name=String(itemNames[i]||"").trim();
+  if(!name||seen.has(name))continue;
+  let data="";
+  if(i<builtInItemCount&&iconData[i]){
+   data="data:image/png;base64,"+iconData[i];
+  }else if(i===breadIndex&&breadIconData){
+   data="data:image/png;base64,"+breadIconData;
+  }else{
+   data=customItemRawData[i]||"";
+   const icon=itemIcons[i];
+   try{
+    if(icon&&typeof icon.toDataURL==="function")data=icon.toDataURL("image/png");
+    else if(icon&&typeof icon.src==="string"&&icon.src.startsWith("data:image/"))data=icon.src;
+   }catch(e){}
+  }
+  // Drive 이전 API는 원본 이미지 data URL을 받습니다. 이미 서버에서 불러온 URL은 제외합니다.
+  if(!data||!/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(data))continue;
+  entries.push({name:name,color:colors[i]||"#888888",icon:data});
+  seen.add(name);
  }
  return entries;
 }
@@ -308,7 +337,7 @@ function loadCustomItems(){
  }catch(e){console.warn("공통 아이템을 불러오지 못했습니다.",e)}
 }
 function deleteCustomItem(index){
- if(index<builtInItemCount||index===breadIndex||index>=itemNames.length)return;
+ if(index<builtInItemCount||index===breadIndex||serverManagedItemIndices.has(index)||index>=itemNames.length)return;
  if(!confirm('정말로 지우겠습니까?\n이미 배치한 해당 아이템도 도안에서 제거됩니다.'))return;
  itemNames.splice(index,1);if(index<breadIndex)breadIndex--;
  colors.splice(index,1);customAutoColor.splice(index,1);customItemRawData.splice(index,1);activeItems.splice(index,1);itemIcons.splice(index,1);
@@ -388,7 +417,7 @@ function extractPalette(source){let cv=document.createElement('canvas'),scale=Ma
  root.replaceChildren();
  let count=0;
  itemNames.forEach((name,i)=>{
-  if(i<builtInItemCount||i===breadIndex)return;
+  if(i<builtInItemCount||i===breadIndex||serverManagedItemIndices.has(i))return;
   count++;
   const row=document.createElement('div');row.className='custom-delete-row';
   const label=document.createElement('span');label.textContent=name;label.title=name;
@@ -904,11 +933,11 @@ function setGridLinesVisible(checked){
 }$('gridLinesToggle').onchange=()=>setGridLinesVisible($('gridLinesToggle').checked);$('gridModeTab').onclick=()=>window.switchMode(false);$('gridShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gridShape').value=b.dataset.shape;if($('mode').value!=='image')$('mode').value=b.dataset.shape;updateShapeButtons();render()});$('paintShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('paintShape').value=b.dataset.shape;updateShapeButtons();renderPaint()});$("blackCandyPriority").onchange=()=>render();$("outlinePriority").onchange=()=>render();$("contrastCorrection").onchange=()=>render();['cols','rows'].forEach(id=>$(id).oninput=()=>{$(id+'Text').textContent=$(id).value+'개';render()});$('mode').onchange=()=>{updateModeUI();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('zoom').oninput=updateZoom;$('imageColorLimit').oninput=()=>{$('imageColorLimitText').textContent=$('imageColorLimit').value;$('imageSourceZoomText').textContent=$('imageSourceZoom').value;renderImageMode()};$('imageSourceZoom').oninput=()=>{$('imageSourceZoomText').textContent=$('imageSourceZoom').value;render()};function setImageRotation(angle){$('imageRotation').value=angle;$('imageRotationText').textContent=angle+'°';render();$('imageRotationPresets').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.angle)===Number(angle);b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))})}$('imageRotation').oninput=()=>setImageRotation(+$('imageRotation').value);$('imageRotationPresets').querySelectorAll('button').forEach(b=>b.onclick=()=>setImageRotation(+b.dataset.angle));function setSamplingQuality(v){samplingQuality=v;$('samplingQualityButtons').querySelectorAll('button').forEach(b=>{let active=b.dataset.quality===v;b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))});render()}
 $('samplingQualityButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>setSamplingQuality(b.dataset.quality));
 function centerPaintCanvas(){const box=$('scroll');if(!box)return;box.scrollLeft=Math.max(0,(c.offsetWidth-box.clientWidth)/2);box.scrollTop=Math.max(0,(c.offsetHeight-box.clientHeight)/2)}
-$('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('png').onclick=()=>{let out=document.createElement('canvas');out.width=c.width;out.height=c.height;let ox=out.getContext('2d');ox.drawImage(c,0,0);let a=document.createElement('a');a.download='drop-art-blueprint.png';a.href=out.toDataURL('image/png');a.click()};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length)return;paintRedo.push(new Map(paintPlaced));paintPlaced=paintHistory.pop();renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length)return;paintHistory.push(new Map(paintPlaced));paintPlaced=paintRedo.pop();renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});let originalPngHandler=$('png').onclick;$('png').onclick=()=>{if($('mode').value==='paint'){let a=document.createElement('a');a.download='drop-art-item-grid.png';a.href=c.toDataURL('image/png');a.click()}else if($('mode').value==='image'){let a=document.createElement('a');a.download='drop-art-pixel-grid.png';a.href=c.toDataURL('image/png');a.click()}else originalPngHandler()};$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
+$('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('png').onclick=()=>{let out=document.createElement('canvas');out.width=c.width;out.height=c.height;let ox=out.getContext('2d');ox.drawImage(c,0,0);let a=document.createElement('a');a.download='drop-art-blueprint.png';a.href=out.toDataURL('image/png');a.click()};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length)return;paintRedo.push(new Map(paintPlaced));paintPlaced=paintHistory.pop();renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length)return;paintHistory.push(new Map(paintPlaced));paintPlaced=paintRedo.pop();renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});let originalPngHandler=$('png').onclick;$('png').onclick=()=>{if($('mode').value==='paint'){let a=document.createElement('a');a.download='drop-art-item-grid.png';a.href=c.toDataURL('image/png');a.click()}else if($('mode').value==='image'){let a=document.createElement('a');a.download='drop-art-pixel-grid.png';a.href=c.toDataURL('image/png');a.click()}else originalPngHandler()};$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();window.dropArtInitialLegacyItems=typeof getAllItemEntriesForImport==='function'?getAllItemEntriesForImport():[];setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQIfZZgjwlQP0aMugTf1Ie4AyOUXR0KNQt9izf2RErUt0gxdOzicsddW1cJzj09Psb/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7VLuZ_rx3-Tk7Z-gs7Cew0peVHBfYEzVDFLr35tLoh-5abatj-Q7OsPIYKQ1vsphH/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -932,10 +961,13 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQIfZZ
     if(e.data.type==='dropart-request-embedded-items'&&typeof e.data.requestId==='string'){
       let entries=[];
       try{
-        entries=typeof getCustomItemEntries==='function'
-          ? getCustomItemEntries()
-          : JSON.parse(document.getElementById('sharedCustomItems').textContent||'[]');
-        if(!Array.isArray(entries))entries=[];
+        const initial=Array.isArray(window.dropArtInitialLegacyItems)?window.dropArtInitialLegacyItems:[];
+        const current=typeof getAllItemEntriesForImport==='function'?getAllItemEntriesForImport():[];
+        const merged=new Map();
+        [...initial,...(Array.isArray(current)?current:[])].forEach(item=>{
+          if(item&&item.name&&item.icon&&!merged.has(String(item.name)))merged.set(String(item.name),item);
+        });
+        entries=Array.from(merged.values());
       }catch(err){console.error('기존 아이템 데이터 추출 실패',err)}
       // 요청 ID로 응답을 연결합니다. Apps Script의 중첩/불투명 origin에도 대응합니다.
       try{e.source.postMessage({type:'dropart-embedded-items',requestId:e.data.requestId,items:entries},'*')}
@@ -968,25 +1000,38 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQIfZZ
     const oldNames=new Map();
     for(let i=builtInItemCount;i<itemNames.length;i++)if(i!==breadIndex)oldNames.set(i,itemNames[i]);
     const oldBreadIndex=breadIndex;
-    // 기존 개인/HTML 사용자 아이템을 제거하고 서버 목록으로 교체합니다.
+    // 기존 개인/서버 추가 아이템을 정리합니다. 기본 아이템과 식빵의 인덱스는 유지합니다.
     for(let i=itemNames.length-1;i>=builtInItemCount;i--){
       if(i===breadIndex)continue;
       itemNames.splice(i,1);colors.splice(i,1);customAutoColor.splice(i,1);customItemRawData.splice(i,1);activeItems.splice(i,1);itemIcons.splice(i,1);
       if(i<breadIndex)breadIndex--;
     }
     serverManagedItemIndices.clear();
+    const builtInIndexByName=new Map();
+    for(let i=0;i<builtInItemCount;i++)builtInIndexByName.set(String(itemNames[i]),i);
     const newIndexByName=new Map();
-    entries.forEach(entry=>{
+    (Array.isArray(entries)?entries:[]).forEach(entry=>{
       if(!entry||!entry.name||!entry.imageUrl)return;
-      const i=itemNames.length;
-      itemNames.push(String(entry.name));colors.push(entry.color||'#888888');customAutoColor[i]=false;
-      customItemRawData[i]=entry.imageUrl;activeItems.push(true);serverManagedItemIndices.add(i);newIndexByName.set(String(entry.name),i);
+      const name=String(entry.name);
+      let i=builtInIndexByName.get(name);
+      if(i===undefined&&name==='식빵'&&breadIndex>=0)i=breadIndex;
+      if(i===undefined){
+        i=itemNames.length;
+        itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=false;
+        customItemRawData[i]=entry.imageUrl;activeItems.push(true);itemIcons[i]=null;
+      }else{
+        colors[i]=entry.color||colors[i]||'#888888';
+        customItemRawData[i]=entry.imageUrl;
+        customAutoColor[i]=false;
+      }
+      serverManagedItemIndices.add(i);
+      newIndexByName.set(name,i);
       const im=new Image();
       im.onload=()=>{itemIcons[i]=im;drawPalette();drawPaintItems();if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();render()};
-      im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',entry.name);
+      im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
       im.src=entry.imageUrl;
     });
-    // 이미 그림판에 배치한 아이템은 이름이 같은 경우 새 인덱스로 연결합니다.
+    // 이미 그림판에 배치한 아이템은 이름이 같은 서버 아이템의 새 인덱스로 연결합니다.
     if(typeof paintPlaced!=='undefined'&&paintPlaced instanceof Map){
       const remapped=new Map();
       for(const [key,value] of paintPlaced){
@@ -998,7 +1043,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQIfZZ
       paintPlaced=remapped;
     }
     paintHistory=[];paintRedo=[];
-    drawPalette();drawPaintItems();render();
+    drawPalette();drawPaintItems();if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();render();
     const status=document.getElementById('status');if(status)status.textContent='공통 아이템 '+entries.length+'개를 서버에서 불러왔습니다.';
   }
   refreshRemoteCustomItems();
