@@ -252,7 +252,7 @@ footer#authorCredit{color:var(--muted)}
 </div><div class="scroll" id="scroll"><canvas id="canvas" width="800" height="600"></canvas></div><div id="paintItemCountPanel" style="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)"><div id="paintItemCountTotal" style="font-weight:700;font-size:14px">전체 배치 아이템: 0개</div><details open style="margin-top:7px"><summary style="cursor:pointer;font-size:12px;font-weight:650">아이템별 수량</summary><div id="paintItemCountBreakdown" class="materialBreakdown" style="margin-top:8px"></div></details></div><section id="imageColorStats" style="display:none;margin:12px 0 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px"><strong style="font-size:14px">이미지 색상 분석</strong></div><div id="imageColorList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px"></div></section><p id="status" class="status">그림을 불러오면 도안이 표시됩니다.</p></section></div>
 <script>
 (()=>{const body=document.body,btn=document.getElementById('themeToggle');const saved=localStorage.getItem('dropArtTheme');if(saved==='dark')body.dataset.theme='dark';else body.dataset.theme='light';const refresh=()=>{const dark=body.dataset.theme==='dark';btn.innerHTML=dark?'☀️ <span>라이트 모드</span>':'🌙 <span>다크 모드</span>';btn.setAttribute('aria-label',dark?'라이트 모드로 변경':'다크 모드로 변경')};refresh();btn.addEventListener('click',()=>{body.dataset.theme=body.dataset.theme==='dark'?'light':'dark';localStorage.setItem('dropArtTheme',body.dataset.theme);refresh()})})();
-const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let img=null,cells=[],outputScale=1,paintImage=null,paintLayer=null,paintCtx=null,paintTool="brush",paintDrawing=false,paintPointerId=null,paintRepeatTimer=null,paintHistory=[],paintRedo=[],paintLast=null,paintMask=null,paintCols=64,paintRows=64,paintPlaced=new Map(),paintInitialized=false,paintSelected=0,itemNames=[],colors=[];let samplingQuality="normal",hiddenImageColors=new Set();
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let img=null,cells=[],outputScale=1,paintImage=null,paintLayer=null,paintCtx=null,paintTool="brush",paintDrawing=false,paintPointerId=null,paintHistory=[],paintRedo=[],paintLast=null,paintMask=null,paintCols=64,paintRows=64,paintPlaced=new Map(),paintInitialized=false,paintSelected=0,itemNames=[],colors=[];let samplingQuality="normal",hiddenImageColors=new Set();
 const builtInItemCount=0;let breadIndex=-1,itemIcons=[];
 let customAutoColor=[];
 const customItemRawData=[];
@@ -494,41 +494,54 @@ function drawTenCellGuides(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
  if(rows%10!==0){let py=offsetY+rows*cellH;ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+cols*cellW,py)}
  ctx.stroke();ctx.restore();
 }
-function renderPaint(){
-let g=paintGeometry(),{iso,tw,th,cw,ch,W,H,pad}=g,scale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));
-c.width=Math.max(1,Math.floor(W*scale));c.height=Math.max(1,Math.floor(H*scale));outputScale=scale;
-ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-// 격자 칸을 먼저 그리고, 각 아이템은 해당 칸의 정중앙에 맞춰 배치한다.
-ctx.save();ctx.translate(pad,pad);ctx.lineWidth=1;ctx.strokeStyle='#bcb6c3';
-for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
- let px=iso?(x-y+paintRows)*cw+cw:x*tw+tw/2,py=iso?(x+y)*ch+ch:y*tw+tw/2,idx=paintPlaced.get(x+','+y);
- ctx.beginPath();if(iso){ctx.moveTo(px,py-ch);ctx.lineTo(px+cw,py);ctx.lineTo(px,py+ch);ctx.lineTo(px-cw,py);ctx.closePath()}else ctx.rect(x*tw,y*tw,tw,tw);
- ctx.fillStyle=idx!==undefined&&!itemIcons[idx]?(colors[idx]||'#888'):'#fff';ctx.fill();
+function updatePaintSummary(){
+ const counts=Array(itemNames.length).fill(0);
+ for(const idx of paintPlaced.values())if(idx>=0&&idx<counts.length)counts[idx]++;
+ $('summary').textContent=paintCols+' × '+paintRows+'칸 · '+paintPlaced.size+'개 아이템 배치';
+ $('materialTotal').textContent='배치 아이템: '+paintPlaced.size+'개';
+ const material=$('materialBreakdown');material.replaceChildren();
+ counts.forEach((n,i)=>{if(!n)return;const row=document.createElement('div');row.className='materialRow';const nm=document.createElement('span');nm.textContent=itemNames[i];const ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);material.append(row)});
+ $('materialSummary').textContent='아이템별 배치 수량';
+ $('paintItemCountTotal').textContent='전체 배치 아이템: '+paintPlaced.size+'개 ('+counts.filter(n=>n>0).length+'종)';
+ const countBox=$('paintItemCountBreakdown');countBox.replaceChildren();
+ counts.forEach((n,i)=>{if(!n)return;const row=document.createElement('div');row.className='materialRow';const nm=document.createElement('span');nm.textContent=itemNames[i];const ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);countBox.append(row)});
+ if(!paintPlaced.size)countBox.textContent='아직 배치된 아이템이 없습니다.';
+ schedulePaintDraftSave();
 }
-// 격자 그리기에서 사용한 pad 이동을 해제한다.
-// 아이템 좌표는 아래에서 이미 pad를 더하므로 translate가 남아 있으면
-// 아이템이 오른쪽 아래로 pad만큼 중복 이동한다.
-ctx.restore();ctx.save();
-// 아이템은 자동 배치와 같은 순서·좌표·크기로 그린다.
-// 아이소메트릭은 자동 배치와 동일한 대각선 순서로 그려 겹침 순서까지 일치시킨다.
-const paintDrawCell=(x,y)=>{
- let idx=paintPlaced.get(x+','+y);if(idx===undefined)return;
- let cx=iso?(x-y+paintRows)*cw+cw:x*tw+tw/2,cy=iso?(x+y)*ch+ch:y*tw+tw/2;
- if(itemIcons[idx]){
-  let sprite=itemIcons[idx],sw,sh,centerX,centerY;
-  if(iso){sw=tw;sh=sw*sprite.height/sprite.width;centerX=pad+cx;centerY=pad+cy-sh/2;}
-  else{let fit=Math.min(tw/sprite.width,tw/sprite.height);sw=sprite.width*fit;sh=sprite.height*fit;centerX=pad+x*tw+tw/2;centerY=pad+y*tw+tw/2;}
-  const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
-  ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
- }else{
-  ctx.fillStyle=colors[idx]||'#888';if(iso){ctx.beginPath();ctx.moveTo(pad+cx,pad+cy-ch);ctx.lineTo(pad+cx+cw,pad+cy);ctx.lineTo(pad+cx,pad+cy+ch);ctx.lineTo(pad+cx-cw,pad+cy);ctx.closePath();ctx.fill()}else ctx.fillRect(pad+x*tw,pad+y*tw,tw,tw);
+function renderPaint(updateUI=true){
+ const g=paintGeometry(),{iso,tw,th,cw,ch,W,H,pad}=g;
+ const scale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));
+ const pixelW=Math.max(1,Math.floor(W*scale)),pixelH=Math.max(1,Math.floor(H*scale));
+ const resized=c.width!==pixelW||c.height!==pixelH;
+ if(resized){c.width=pixelW;c.height=pixelH;}
+ outputScale=scale;ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ // 빈 칸은 흰 캔버스 자체가 배경이므로 매번 4만~6만 칸을 순회하지 않습니다.
+ // 실제 배치된 아이템만 순회해 그려 입력 중 렌더링 비용을 줄입니다.
+ const entries=[];
+ for(const [key,index] of paintPlaced){const comma=key.indexOf(',');if(comma<0)continue;const x=+key.slice(0,comma),y=+key.slice(comma+1);if(x>=0&&y>=0&&x<paintCols&&y<paintRows)entries.push({x,y,index});}
+ if(iso)entries.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.y-b.y);
+ ctx.save();
+ for(const item of entries){
+  const {x,y,index}=item;
+  const cx=iso?(x-y+paintRows)*cw+cw:x*tw+tw/2;
+  const cy=iso?(x+y)*ch+ch:y*tw+tw/2;
+  const sprite=itemIcons[index];
+  if(sprite){
+   let sw,sh,centerX,centerY;
+   if(iso){sw=tw;sh=sw*sprite.height/sprite.width;centerX=pad+cx;centerY=pad+cy-sh/2;}
+   else{const fit=Math.min(tw/sprite.width,tw/sprite.height);sw=sprite.width*fit;sh=sprite.height*fit;centerX=pad+x*tw+tw/2;centerY=pad+y*tw+tw/2;}
+   const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
+   ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
+  }else{
+   ctx.fillStyle=colors[index]||'#888';
+   if(iso){ctx.beginPath();ctx.moveTo(pad+cx,pad+cy-ch);ctx.lineTo(pad+cx+cw,pad+cy);ctx.lineTo(pad+cx,pad+cy+ch);ctx.lineTo(pad+cx-cw,pad+cy);ctx.closePath();ctx.fill();}
+   else ctx.fillRect(pad+x*tw,pad+y*tw,tw,tw);
+  }
  }
-};
-if(iso){for(let sum=0;sum<paintCols+paintRows-1;sum++)for(let y=0;y<paintRows;y++){const x=sum-y;if(x>=0&&x<paintCols)paintDrawCell(x,y)}}
-else{for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++)paintDrawCell(x,y)}
-ctx.restore();
-if(showGridLines){if(iso)drawGridOverlay(paintCols,paintRows,cw,ch,pad,pad,true);else drawTenCellGuides(paintCols,paintRows,tw,tw,pad,pad);}
-$('summary').textContent=paintCols+' × '+paintRows+'칸 · '+paintPlaced.size+'개 아이템 배치';$('materialTotal').textContent='배치 아이템: '+paintPlaced.size+'개';$('materialBreakdown').replaceChildren();let counts=Array(itemNames.length).fill(0);paintPlaced.forEach(i=>counts[i]++);counts.forEach((n,i)=>{if(!n)return;let row=document.createElement('div');row.className='materialRow';let nm=document.createElement('span');nm.textContent=itemNames[i];let ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);$('materialBreakdown').append(row)});$('materialSummary').textContent='아이템별 배치 수량';$('paintItemCountTotal').textContent='전체 배치 아이템: '+paintPlaced.size+'개 ('+counts.filter(n=>n>0).length+'종)';let countBox=$('paintItemCountBreakdown');countBox.replaceChildren();counts.forEach((n,i)=>{if(!n)return;let row=document.createElement('div');row.className='materialRow';let nm=document.createElement('span');nm.textContent=itemNames[i];let ct=document.createElement('b');ct.textContent=n+'개';row.append(nm,ct);countBox.append(row)});if(!paintPlaced.size)countBox.textContent='아직 배치된 아이템이 없습니다.';updateZoom();schedulePaintDraftSave()
+ ctx.restore();
+ if(showGridLines){if(iso)drawIsoGridOverlayClean(paintCols,paintRows,cw,ch,pad,pad);else drawTenCellGuides(paintCols,paintRows,tw,tw,pad,pad);}
+ if(resized||updateUI)updateZoom();
+ if(updateUI)updatePaintSummary();
 }
 const PAINT_DRAFT_KEY="dropArtPaintDraft_v1";let paintDraftTimer=null;
 function paintDraftObject(){return{version:1,cols:paintCols,rows:paintRows,shape:$('paintShape').value,ratio:23,selected:itemNames[paintSelected]||'',placed:[...paintPlaced.entries()].map(([key,index])=>[key,itemNames[index]||''])}}
@@ -547,12 +560,13 @@ function paintCanvasCoords(e){
 function paintPoint(e){
  const {x:px,y:py,g}=paintCanvasCoords(e);
  if(px<0||py<0||px>g.baseW||py>g.baseH)return{x:-1,y:-1};
- if(!g.iso){
-  const x=Math.floor(px/g.tw),y=Math.floor(py/g.tw);
-  return x>=0&&y>=0&&x<paintCols&&y<paintRows?{x,y}:{x:-1,y:-1};
- }
+ if(!g.iso){const x=Math.floor(px/g.tw),y=Math.floor(py/g.tw);return x>=0&&y>=0&&x<paintCols&&y<paintRows?{x,y}:{x:-1,y:-1};}
+ // 아이소메트릭 좌표를 역변환해 주변 몇 칸만 검사합니다(전체 격자 순회 제거).
+ const u=px/g.cw-paintRows-1,v=py/g.ch-1;
+ const fx=(u+v)/2,fy=(v-u)/2;
  let best=null,bestScore=Infinity;
- for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
+ for(let y=Math.floor(fy)-1;y<=Math.floor(fy)+2;y++)for(let x=Math.floor(fx)-1;x<=Math.floor(fx)+2;x++){
+  if(x<0||y<0||x>=paintCols||y>=paintRows)continue;
   const cx=(x-y+paintRows)*g.cw+g.cw,cy=(x+y)*g.ch+g.ch;
   const score=Math.abs(px-cx)/g.cw+Math.abs(py-cy)/g.ch;
   if(score<=1.000001&&score<bestScore){bestScore=score;best={x,y};}
@@ -578,38 +592,52 @@ function paintBrushMove(e){
  el.style.display='block';
 }
 function paintBrushHide(){if(paintBrushCursor)paintBrushCursor.style.display='none'}
+let paintRenderFrame=0;
+function schedulePaintRender(){if(paintRenderFrame)return;paintRenderFrame=requestAnimationFrame(()=>{paintRenderFrame=0;renderPaint(false);});}
 function paintCell(e){
  const {x:localX,y:localY,g}=paintCanvasCoords(e),size=+$('paintBrushSize').value||1;
- const px=localX+g.pad,py=localY+g.pad,radius=size/2;
- const r=c.getBoundingClientRect();
+ const px=localX+g.pad,py=localY+g.pad,radius=size/2,rect=c.getBoundingClientRect();
  const touched=[];
- if(size<=1){
-  const p=paintPoint(e);
-  if(p&&p.x>=0&&p.y>=0&&p.x<paintCols&&p.y<paintRows)touched.push(p.x+','+p.y);
+ if(size<=1){const p=paintPoint(e);if(p&&p.x>=0&&p.y>=0)touched.push(p.x+','+p.y);}
+ else{
+  // 브러시 반경과 겹칠 가능성이 있는 주변 셀만 검사합니다.
+  const rx=radius*g.W/Math.max(1,rect.width),ry=radius*g.H/Math.max(1,rect.height);
+  let minX,maxX,minY,maxY;
+  if(!g.iso){minX=Math.floor((localX-rx)/g.tw)-1;maxX=Math.floor((localX+rx)/g.tw)+1;minY=Math.floor((localY-ry)/g.tw)-1;maxY=Math.floor((localY+ry)/g.tw)+1;}
+  else{
+   const u0=(localX-rx)/g.cw-paintRows-1,u1=(localX+rx)/g.cw-paintRows-1;
+   const v0=(localY-ry)/g.ch-1,v1=(localY+ry)/g.ch-1;
+   const xs=[(u0+v0)/2,(u0+v1)/2,(u1+v0)/2,(u1+v1)/2];
+   const ys=[(v0-u0)/2,(v1-u0)/2,(v0-u1)/2,(v1-u1)/2];
+   minX=Math.floor(Math.min(...xs))-2;maxX=Math.ceil(Math.max(...xs))+2;minY=Math.floor(Math.min(...ys))-2;maxY=Math.ceil(Math.max(...ys))+2;
+  }
+  minX=Math.max(0,minX);minY=Math.max(0,minY);maxX=Math.min(paintCols-1,maxX);maxY=Math.min(paintRows-1,maxY);
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+   const cx=g.iso?(x-y+paintRows)*g.cw+g.cw:x*g.tw+g.tw/2;
+   const cy=g.iso?(x+y)*g.ch+g.ch:y*g.tw+g.tw/2;
+   const dx=(cx+g.pad-px)*rect.width/g.W,dy=(cy+g.pad-py)*rect.height/g.H;
+   if(dx*dx+dy*dy<=radius*radius)touched.push(x+','+y);
+  }
  }
- if(size>1)for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
-  const cx=g.iso?(x-y+paintRows)*g.cw+g.cw:x*g.tw+g.tw/2;
-  const cy=g.iso?(x+y)*g.ch+g.ch:y*g.tw+g.tw/2;
-  const dx=(cx+g.pad-px)*r.width/g.W,dy=(cy+g.pad-py)*r.height/g.H;
-  if(dx*dx+dy*dy<=radius*radius)touched.push(x+','+y);
- }
- if(!touched.length){
-  // 브러시 반경이 셀 중심에 닿지 않는 경우에는 포인터가 실제로 놓인 셀을
-  // paintPoint의 캔버스 좌표 변환으로 직접 판정한다. 중심점 근접 스냅은 사용하지 않는다.
-  const p=paintPoint(e);
-  if(p&&p.x>=0&&p.y>=0&&p.x<paintCols&&p.y<paintRows)touched.push(p.x+','+p.y);
- }
- touched.forEach(k=>{if(paintTool==='eraser')paintPlaced.delete(k);else paintPlaced.set(k,paintSelected)});
- renderPaint();paintBrushMove(e);
+ if(!touched.length){const p=paintPoint(e);if(p&&p.x>=0&&p.y>=0)touched.push(p.x+','+p.y);}
+ let changed=false;
+ for(const key of touched){if(paintTool==='eraser'){if(paintPlaced.delete(key))changed=true;}else if(paintPlaced.get(key)!==paintSelected){paintPlaced.set(key,paintSelected);changed=true;}}
+ if(changed)schedulePaintRender();
+ paintBrushMove(e);
 }
-
 function paintStart(e){
  if($('mode').value!=='paint'||!e.isPrimary||e.button!==0||paintDrawing)return;
  e.preventDefault();paintDrawing=true;paintPointerId=e.pointerId;paintLast={clientX:e.clientX,clientY:e.clientY};
- paintSnapshot();paintCell(e);clearInterval(paintRepeatTimer);paintRepeatTimer=setInterval(()=>{if(paintDrawing&&paintLast)paintCell(paintLast)},110);
+ paintSnapshot();paintCell(e);
 }
-function paintMove(e){if(paintDrawing&&e.pointerId===paintPointerId){paintLast={clientX:e.clientX,clientY:e.clientY};paintCell(e)}else paintBrushMove(e)}
-function paintEnd(e){if(!paintDrawing||!e||e.pointerId!==paintPointerId)return;paintDrawing=false;paintPointerId=null;paintLast=null;clearInterval(paintRepeatTimer);paintRepeatTimer=null}
+function paintMove(e){if(paintDrawing&&e.pointerId===paintPointerId){paintLast={clientX:e.clientX,clientY:e.clientY};paintCell(e);}else paintBrushMove(e);}
+function paintEnd(e){
+ if(!paintDrawing||!e||e.pointerId!==paintPointerId)return;
+ paintDrawing=false;paintPointerId=null;paintLast=null;
+ // 마지막 프레임을 반영한 뒤 통계/자동 저장은 스트로크당 한 번만 처리합니다.
+ if(paintRenderFrame){cancelAnimationFrame(paintRenderFrame);paintRenderFrame=0;renderPaint(false);}
+ updatePaintSummary();
+}
 function rgbToLab(r,g,b){
  const linear=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
  r=linear(r);g=linear(g);b=linear(b);
