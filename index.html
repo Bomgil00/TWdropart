@@ -933,11 +933,40 @@ function setGridLinesVisible(checked){
 }$('gridLinesToggle').onchange=()=>setGridLinesVisible($('gridLinesToggle').checked);$('gridModeTab').onclick=()=>window.switchMode(false);$('gridShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gridShape').value=b.dataset.shape;if($('mode').value!=='image')$('mode').value=b.dataset.shape;updateShapeButtons();render()});$('paintShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('paintShape').value=b.dataset.shape;updateShapeButtons();renderPaint()});$("blackCandyPriority").onchange=()=>render();$("outlinePriority").onchange=()=>render();$("contrastCorrection").onchange=()=>render();['cols','rows'].forEach(id=>$(id).oninput=()=>{$(id+'Text').textContent=$(id).value+'개';render()});$('mode').onchange=()=>{updateModeUI();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('zoom').oninput=updateZoom;$('imageColorLimit').oninput=()=>{$('imageColorLimitText').textContent=$('imageColorLimit').value;$('imageSourceZoomText').textContent=$('imageSourceZoom').value;renderImageMode()};$('imageSourceZoom').oninput=()=>{$('imageSourceZoomText').textContent=$('imageSourceZoom').value;render()};function setImageRotation(angle){$('imageRotation').value=angle;$('imageRotationText').textContent=angle+'°';render();$('imageRotationPresets').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.angle)===Number(angle);b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))})}$('imageRotation').oninput=()=>setImageRotation(+$('imageRotation').value);$('imageRotationPresets').querySelectorAll('button').forEach(b=>b.onclick=()=>setImageRotation(+b.dataset.angle));function setSamplingQuality(v){samplingQuality=v;$('samplingQualityButtons').querySelectorAll('button').forEach(b=>{let active=b.dataset.quality===v;b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))});render()}
 $('samplingQualityButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>setSamplingQuality(b.dataset.quality));
 function centerPaintCanvas(){const box=$('scroll');if(!box)return;box.scrollLeft=Math.max(0,(c.offsetWidth-box.clientWidth)/2);box.scrollTop=Math.max(0,(c.offsetHeight-box.clientHeight)/2)}
-$('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('png').onclick=()=>{let out=document.createElement('canvas');out.width=c.width;out.height=c.height;let ox=out.getContext('2d');ox.drawImage(c,0,0);let a=document.createElement('a');a.download='drop-art-blueprint.png';a.href=out.toDataURL('image/png');a.click()};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length)return;paintRedo.push(new Map(paintPlaced));paintPlaced=paintHistory.pop();renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length)return;paintHistory.push(new Map(paintPlaced));paintPlaced=paintRedo.pop();renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});let originalPngHandler=$('png').onclick;$('png').onclick=()=>{if($('mode').value==='paint'){let a=document.createElement('a');a.download='drop-art-item-grid.png';a.href=c.toDataURL('image/png');a.click()}else if($('mode').value==='image'){let a=document.createElement('a');a.download='drop-art-pixel-grid.png';a.href=c.toDataURL('image/png');a.click()}else originalPngHandler()};$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();window.dropArtInitialLegacyItems=typeof getAllItemEntriesForImport==='function'?getAllItemEntriesForImport():[];setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
+$('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};
+$('png').onclick=()=>{
+ try{
+  // 그림판은 현재 배치 상태를 먼저 다시 그린 뒤 원본 해상도로 내보냅니다.
+  if($('mode').value==='paint')renderPaint();
+  const source=c;
+  const download=(url)=>{
+   const a=document.createElement('a');
+   a.href=url;
+   a.download=$('mode').value==='paint'?'drop-art-paint.png':'drop-art-blueprint.png';
+   a.style.display='none';
+   document.body.appendChild(a);
+   a.click();
+   a.remove();
+   if(url.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(url),2000);
+   $('status').textContent='PNG 파일 저장을 시작했습니다.';
+  };
+  if(source.toBlob){
+   source.toBlob(blob=>{
+    if(!blob){$('status').textContent='PNG 변환에 실패했습니다. 다시 시도해 주세요.';return;}
+    download(URL.createObjectURL(blob));
+   },'image/png');
+  }else{
+   download(source.toDataURL('image/png'));
+  }
+ }catch(error){
+  console.error('PNG 저장 오류:',error);
+  $('status').textContent='PNG 저장에 실패했습니다. 브라우저 콘솔에서 오류를 확인해 주세요.';
+ }
+};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length)return;paintRedo.push(new Map(paintPlaced));paintPlaced=paintHistory.pop();renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length)return;paintHistory.push(new Map(paintPlaced));paintPlaced=paintRedo.pop();renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();window.dropArtInitialLegacyItems=typeof getAllItemEntriesForImport==='function'?getAllItemEntriesForImport():[];setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbweuVRmlhxP6juLV1AdfH3KghoMWsw9dIrOKCjWhIyHUs7H6rtRP9jBKh1qNaIEpX83/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwEOu_7vJ5XHaDF18dOu4ED9OX1dZPPEPOowJyhquXhfQfp-uLUE1B3r-iFJTFCTjvG/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1029,14 +1058,28 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbweuVRm
       const im=new Image();
       im.onload=()=>{
         itemIcons[i]=im;
-        // 공통 DB 아이템은 관리자 화면에서 계산해 저장한 대표 색상을 그대로 사용합니다.
-        // Drive 썸네일은 리사이즈/압축으로 픽셀이 달라질 수 있으므로 여기서 재계산하지 않습니다.
+        // data URL은 외부 출처가 아니므로 캔버스 PNG 저장이 가능합니다.
         drawPalette();drawPaintItems();
         if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
         render();
       };
       im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
-      im.src=entry.imageUrl;
+      if(entry.imageId){
+        window.__dropArtImageSeq=(window.__dropArtImageSeq||0)+1;
+        const cb='dropArtImageData_'+window.__dropArtImageSeq;
+        window[cb]=(dataUrl)=>{
+          try{delete window[cb]}catch(e){window[cb]=undefined}
+          if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/'))im.src=dataUrl;
+          else console.warn('공통 아이템 이미지 데이터를 받지 못했습니다:',name);
+        };
+        const imageTag=document.createElement('script');
+        imageTag.src=DROPART_APPS_SCRIPT_URL+'?image='+encodeURIComponent(entry.imageId)+'&callback='+cb+'&_='+Date.now();
+        imageTag.onerror=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}console.warn('공통 아이템 이미지 API 오류:',name)};
+        document.head.appendChild(imageTag);
+      }else{
+        // 이전 API 응답과의 호환 경로
+        im.src=entry.imageUrl;
+      }
     });
     // 이미 그림판에 배치한 아이템은 이름이 같은 서버 아이템의 새 인덱스로 연결합니다.
     if(typeof paintPlaced!=='undefined'&&paintPlaced instanceof Map){
