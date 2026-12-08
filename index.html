@@ -1017,17 +1017,28 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7VLuZ
       if(i===undefined&&name==='식빵'&&breadIndex>=0)i=breadIndex;
       if(i===undefined){
         i=itemNames.length;
-        itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=false;
+        itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=entry.autoColor!==false;
         customItemRawData[i]=entry.imageUrl;activeItems.push(true);itemIcons[i]=null;
       }else{
         colors[i]=entry.color||colors[i]||'#888888';
         customItemRawData[i]=entry.imageUrl;
-        customAutoColor[i]=false;
+        customAutoColor[i]=entry.autoColor!==false;
       }
       serverManagedItemIndices.add(i);
       newIndexByName.set(name,i);
       const im=new Image();
-      im.onload=()=>{itemIcons[i]=im;drawPalette();drawPaintItems();if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();render()};
+      im.onload=()=>{
+        itemIcons[i]=im;
+        // 서버 등록 아이템도 자동 색상 설정이 기본값입니다.
+        // DB에 autoColor:false가 명시된 경우에만 관리자가 지정한 색상을 유지합니다.
+        if(customAutoColor[i]){
+          try{colors[i]=getDominantItemColor(im)}
+          catch(err){console.warn('아이템 대표 색상 감지 실패:',name,err)}
+        }
+        drawPalette();drawPaintItems();
+        if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
+        render();
+      };
       im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
       im.src=entry.imageUrl;
     });
