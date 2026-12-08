@@ -546,11 +546,9 @@ function drawTenCellGuides(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
  ctx.stroke();ctx.restore();
 }
 function drawIsoItemSprite(sprite,centerX,centerY,cellHalfW,cellHalfH){
- // 마름모 셀의 안쪽 영역에 원본 비율을 유지해 아이템 전체가 들어오도록 맞춥니다.
- const maxW=Math.max(1,cellHalfW*.9),maxH=Math.max(1,cellHalfH*.9);
- const sw0=sprite.naturalWidth||sprite.width,sh0=sprite.naturalHeight||sprite.height;
- const fit=Math.min(maxW/sw0,maxH/sh0),dw=sw0*fit,dh=sh0*fit;
- ctx.drawImage(sprite,centerX-dw/2,centerY-dh/2,dw,dh);
+ // 아이소메트릭 격자 크기에 맞춰 축소하지 않고 원본 크기로 그려 셀 사이에 겹쳐 보이게 합니다.
+ const sw=sprite.naturalWidth||sprite.width,sh=sprite.naturalHeight||sprite.height;
+ ctx.drawImage(sprite,centerX-sw/2,centerY-sh/2,sw,sh);
 }
 function renderPaint(){
 let g=paintGeometry(),{iso,tw,th,cw,ch,W,H,pad}=g,scale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));
@@ -567,8 +565,8 @@ for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
 // 아이템 좌표는 아래에서 이미 pad를 더하므로 translate가 남아 있으면
 // 아이템이 오른쪽 아래로 pad만큼 중복 이동한다.
 ctx.restore();ctx.save();
-// 아이템은 셀에 맞춰 축소하지 않고 원래 타일 크기로 배치한다.
-// 아이소메트릭에서는 기존 도안 생성과 동일하게 셀 기준점의 아래쪽에 맞춘다.
+// 아이템은 셀 영역에 가두지 않고 원본 크기로 배치해 기존처럼 서로 겹쳐질 수 있게 한다.
+// 아이소메트릭에서는 셀 중심을 기준으로 배치한다.
 for(let y=0;y<paintRows;y++)for(let x=0;x<paintCols;x++){
  let idx=paintPlaced.get(x+','+y);if(idx===undefined)continue;
  let cx=iso?(x-y+paintRows)*cw+cw:x*tw+tw/2,cy=iso?(x+y)*ch+ch:y*tw+tw/2;
