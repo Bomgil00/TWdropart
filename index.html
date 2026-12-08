@@ -937,7 +937,7 @@ $('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value===
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7VLuZ_rx3-Tk7Z-gs7Cew0peVHBfYEzVDFLr35tLoh-5abatj-Q7OsPIYKQ1vsphH/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbweuVRmlhxP6juLV1AdfH3KghoMWsw9dIrOKCjWhIyHUs7H6rtRP9jBKh1qNaIEpX83/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1017,24 +1017,20 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7VLuZ
       if(i===undefined&&name==='식빵'&&breadIndex>=0)i=breadIndex;
       if(i===undefined){
         i=itemNames.length;
-        itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=entry.autoColor!==false;
+        itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=false;
         customItemRawData[i]=entry.imageUrl;activeItems.push(true);itemIcons[i]=null;
       }else{
         colors[i]=entry.color||colors[i]||'#888888';
         customItemRawData[i]=entry.imageUrl;
-        customAutoColor[i]=entry.autoColor!==false;
+        customAutoColor[i]=false;
       }
       serverManagedItemIndices.add(i);
       newIndexByName.set(name,i);
       const im=new Image();
       im.onload=()=>{
         itemIcons[i]=im;
-        // 서버 등록 아이템도 자동 색상 설정이 기본값입니다.
-        // DB에 autoColor:false가 명시된 경우에만 관리자가 지정한 색상을 유지합니다.
-        if(customAutoColor[i]){
-          try{colors[i]=getDominantItemColor(im)}
-          catch(err){console.warn('아이템 대표 색상 감지 실패:',name,err)}
-        }
+        // 공통 DB 아이템은 관리자 화면에서 계산해 저장한 대표 색상을 그대로 사용합니다.
+        // Drive 썸네일은 리사이즈/압축으로 픽셀이 달라질 수 있으므로 여기서 재계산하지 않습니다.
         drawPalette();drawPaintItems();
         if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
         render();
