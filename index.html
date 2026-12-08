@@ -441,15 +441,15 @@ function drawGridOverlay(cols,rows,cellW,cellH,offsetX=0,offsetY=0,iso=false){
  ctx.restore();
 }
 
-function drawIsoGridOverlayClean(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
+function drawIsoGridOverlayClean(cols,rows,cellW,cellH,offsetX=0,offsetY=0,target=ctx){
  // 이미지/그림판용 아이소메트릭 격자: 마름모 셀을 중복해서 그리지 않고
  // x/y 경계선을 각각 한 번씩 이어 그려 선 두께와 교차점을 균일하게 유지한다.
  if(!showGridLines)return;
- ctx.save();ctx.lineCap='butt';
+ target.save();target.lineCap='butt';
  const guideScale=(cellW*2)/24;
  const accent=getComputedStyle(document.body).getPropertyValue('--accent-strong').trim()||'#286e57';
  function drawBoundary(isX,k,major){
-  ctx.beginPath();
+  target.beginPath();
   const count=isX?rows:cols;
   for(let t=0;t<count;t++){
    let x,y,aX,aY,bX,bY;
@@ -466,33 +466,33 @@ function drawIsoGridOverlayClean(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
     if(k<rows){aX=cx;aY=cy-cellH;bX=cx+cellW;bY=cy;}
     else{aX=cx-cellW;aY=cy;bX=cx;bY=cy+cellH;}
    }
-   if(t===0)ctx.moveTo(aX,aY);else ctx.lineTo(aX,aY);
-   ctx.lineTo(bX,bY);
+   if(t===0)target.moveTo(aX,aY);else target.lineTo(aX,aY);
+   target.lineTo(bX,bY);
   }
-  ctx.strokeStyle=major?accent:'#8b929f88';
-  ctx.lineWidth=(major?2:.65)*guideScale;
-  ctx.stroke();
+  target.strokeStyle=major?accent:'#8b929f88';
+  target.lineWidth=(major?2:.65)*guideScale;
+  target.stroke();
  }
  for(let k=0;k<=cols;k++)drawBoundary(true,k,k%10===0||k===cols);
  for(let k=0;k<=rows;k++)drawBoundary(false,k,k%10===0||k===rows);
- ctx.restore();
+ target.restore();
 }
 
-function drawTenCellGuides(cols,rows,cellW,cellH,offsetX=0,offsetY=0){
+function drawTenCellGuides(cols,rows,cellW,cellH,offsetX=0,offsetY=0,target=ctx){
  // 10칸마다 기준선을 굵고 선명하게 표시하고, 바깥 테두리도 빠뜨리지 않는다.
- ctx.save();ctx.lineCap='butt';
+ target.save();target.lineCap='butt';
  const guideScale=cellW/24;
- ctx.strokeStyle='#8b929f66';ctx.lineWidth=0.65*guideScale;
- ctx.beginPath();
- for(let x=0;x<=cols;x++){let px=offsetX+x*cellW;ctx.moveTo(px,offsetY);ctx.lineTo(px,offsetY+rows*cellH)}
- for(let y=0;y<=rows;y++){let py=offsetY+y*cellH;ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+cols*cellW,py)}
- ctx.stroke();
- ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent-strong').trim()||'#286e57';ctx.lineWidth=2*guideScale;ctx.beginPath();
- for(let x=0;x<=cols;x+=10){let px=offsetX+x*cellW;ctx.moveTo(px,offsetY);ctx.lineTo(px,offsetY+rows*cellH)}
- if(cols%10!==0){let px=offsetX+cols*cellW;ctx.moveTo(px,offsetY);ctx.lineTo(px,offsetY+rows*cellH)}
- for(let y=0;y<=rows;y+=10){let py=offsetY+y*cellH;ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+cols*cellW,py)}
- if(rows%10!==0){let py=offsetY+rows*cellH;ctx.moveTo(offsetX,py);ctx.lineTo(offsetX+cols*cellW,py)}
- ctx.stroke();ctx.restore();
+ target.strokeStyle='#8b929f66';target.lineWidth=0.65*guideScale;
+ target.beginPath();
+ for(let x=0;x<=cols;x++){let px=offsetX+x*cellW;target.moveTo(px,offsetY);target.lineTo(px,offsetY+rows*cellH)}
+ for(let y=0;y<=rows;y++){let py=offsetY+y*cellH;target.moveTo(offsetX,py);target.lineTo(offsetX+cols*cellW,py)}
+ target.stroke();
+ target.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent-strong').trim()||'#286e57';target.lineWidth=2*guideScale;target.beginPath();
+ for(let x=0;x<=cols;x+=10){let px=offsetX+x*cellW;target.moveTo(px,offsetY);target.lineTo(px,offsetY+rows*cellH)}
+ if(cols%10!==0){let px=offsetX+cols*cellW;target.moveTo(px,offsetY);target.lineTo(px,offsetY+rows*cellH)}
+ for(let y=0;y<=rows;y+=10){let py=offsetY+y*cellH;target.moveTo(offsetX,py);target.lineTo(offsetX+cols*cellW,py)}
+ if(rows%10!==0){let py=offsetY+rows*cellH;target.moveTo(offsetX,py);target.lineTo(offsetX+cols*cellW,py)}
+ target.stroke();target.restore();
 }
 function updatePaintSummary(){
  const counts=Array(itemNames.length).fill(0);
@@ -508,13 +508,27 @@ function updatePaintSummary(){
  if(!paintPlaced.size)countBox.textContent='아직 배치된 아이템이 없습니다.';
  schedulePaintDraftSave();
 }
+let paintGridCache=null,paintGridCacheKey='';
+function getPaintGridCache(g,scale,pixelW,pixelH){
+ const accent=getComputedStyle(document.body).getPropertyValue('--accent-strong').trim()||'#286e57';
+ const key=[paintCols,paintRows,g.iso?1:0,g.W,g.H,scale,pixelW,pixelH,showGridLines?1:0,accent].join('|');
+ if(paintGridCache&&paintGridCacheKey===key)return paintGridCache;
+ const layer=document.createElement('canvas');layer.width=pixelW;layer.height=pixelH;
+ const layerCtx=layer.getContext('2d');layerCtx.setTransform(scale,0,0,scale,0,0);
+ layerCtx.fillStyle='#fff';layerCtx.fillRect(0,0,g.W,g.H);
+ if(showGridLines){if(g.iso)drawIsoGridOverlayClean(paintCols,paintRows,g.cw,g.ch,g.pad,g.pad,layerCtx);else drawTenCellGuides(paintCols,paintRows,g.tw,g.tw,g.pad,g.pad,layerCtx);}
+ paintGridCache=layer;paintGridCacheKey=key;return layer;
+}
 function renderPaint(updateUI=true){
  const g=paintGeometry(),{iso,tw,th,cw,ch,W,H,pad}=g;
  const scale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));
  const pixelW=Math.max(1,Math.floor(W*scale)),pixelH=Math.max(1,Math.floor(H*scale));
  const resized=c.width!==pixelW||c.height!==pixelH;
  if(resized){c.width=pixelW;c.height=pixelH;}
- outputScale=scale;ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ outputScale=scale;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pixelW,pixelH);
+ // 격자와 흰 배경은 별도 캔버스에 캐시해 스트로크 중 다시 계산하지 않습니다.
+ const gridLayer=getPaintGridCache(g,scale,pixelW,pixelH);ctx.drawImage(gridLayer,0,0);
+ ctx.setTransform(scale,0,0,scale,0,0);
  // 빈 칸은 흰 캔버스 자체가 배경이므로 매번 4만~6만 칸을 순회하지 않습니다.
  // 실제 배치된 아이템만 순회해 그려 입력 중 렌더링 비용을 줄입니다.
  const entries=[];
@@ -539,7 +553,6 @@ function renderPaint(updateUI=true){
   }
  }
  ctx.restore();
- if(showGridLines){if(iso)drawIsoGridOverlayClean(paintCols,paintRows,cw,ch,pad,pad);else drawTenCellGuides(paintCols,paintRows,tw,tw,pad,pad);}
  if(resized||updateUI)updateZoom();
  if(updateUI)updatePaintSummary();
 }
@@ -994,6 +1007,51 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwEOu_7
     tag.onerror=()=>{console.error('공통 아이템 서버에 연결하지 못했습니다.');const status=document.getElementById('status');if(status)status.textContent='스프레드시트 아이템을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'};
     document.head.appendChild(tag);
   }
+  // 공통 아이템 이미지는 IndexedDB에 캐시해 재방문 시 서버 요청을 줄입니다.
+  const ITEM_IMAGE_CACHE_DB='dropArtItemImageCache_v1';
+  const ITEM_IMAGE_CACHE_STORE='images';
+  const ITEM_IMAGE_CACHE_TTL=24*60*60*1000;
+  function openItemImageCache(){
+    return new Promise(resolve=>{
+      if(!('indexedDB' in window)){resolve(null);return;}
+      let request;
+      try{request=indexedDB.open(ITEM_IMAGE_CACHE_DB,1)}catch(e){resolve(null);return;}
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains(ITEM_IMAGE_CACHE_STORE))db.createObjectStore(ITEM_IMAGE_CACHE_STORE);
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>resolve(null);
+      request.onblocked=()=>resolve(null);
+    });
+  }
+  async function readCachedItemImage(imageId){
+    const db=await openItemImageCache();if(!db)return null;
+    return new Promise(resolve=>{
+      try{
+        const request=db.transaction(ITEM_IMAGE_CACHE_STORE,'readonly').objectStore(ITEM_IMAGE_CACHE_STORE).get(String(imageId));
+        request.onsuccess=()=>{
+          const record=request.result;
+          resolve(record&&record.data&&Date.now()-record.savedAt<ITEM_IMAGE_CACHE_TTL?record.data:null);
+        };
+        request.onerror=()=>resolve(null);
+      }catch(e){resolve(null)}
+    });
+  }
+  async function writeCachedItemImage(imageId,data){
+    const db=await openItemImageCache();if(!db)return;
+    try{db.transaction(ITEM_IMAGE_CACHE_STORE,'readwrite').objectStore(ITEM_IMAGE_CACHE_STORE).put({data,savedAt:Date.now()},String(imageId))}catch(e){}
+  }
+  let itemImageRefreshTimer=0;
+  function scheduleItemImageUIRefresh(){
+    if(itemImageRefreshTimer)clearTimeout(itemImageRefreshTimer);
+    itemImageRefreshTimer=setTimeout(()=>{
+      itemImageRefreshTimer=0;
+      drawPalette();drawPaintItems();
+      if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
+      render();
+    },100);
+  }
   function replaceRemoteCustomItems(entries){
     if(typeof itemNames==='undefined'||typeof builtInItemCount==='undefined')return;
     const oldNames=new Map(),localEntries=[];
@@ -1036,25 +1094,29 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwEOu_7
       const im=new Image();
       im.onload=()=>{
         itemIcons[i]=im;
-        // data URL은 외부 출처가 아니므로 캔버스 PNG 저장이 가능합니다.
-        drawPalette();drawPaintItems();
-        if(typeof drawCustomItemDeleteList==='function')drawCustomItemDeleteList();
-        render();
+        // 여러 이미지가 도착해도 화면 갱신은 짧은 시간 단위로 묶습니다.
+        scheduleItemImageUIRefresh();
       };
       im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
       const imageId=entry.imageId||entry.driveFileId;
       if(imageId){
-        window.__dropArtImageSeq=(window.__dropArtImageSeq||0)+1;
-        const cb='dropArtImageData_'+window.__dropArtImageSeq;
-        window[cb]=(dataUrl)=>{
-          try{delete window[cb]}catch(e){window[cb]=undefined}
-          if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/'))im.src=dataUrl;
-          else console.warn('공통 아이템 이미지 데이터를 받지 못했습니다:',name);
-        };
-        const imageTag=document.createElement('script');
-        imageTag.src=DROPART_APPS_SCRIPT_URL+'?image='+encodeURIComponent(imageId)+'&callback='+cb+'&_='+Date.now();
-        imageTag.onerror=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}console.warn('공통 아이템 이미지 API 오류:',name)};
-        document.head.appendChild(imageTag);
+        // 캐시가 있으면 서버에 이미지 데이터를 다시 요청하지 않습니다.
+        readCachedItemImage(imageId).then(cachedData=>{
+          if(cachedData){im.src=cachedData;return;}
+          window.__dropArtImageSeq=(window.__dropArtImageSeq||0)+1;
+          const cb='dropArtImageData_'+window.__dropArtImageSeq;
+          window[cb]=(dataUrl)=>{
+            try{delete window[cb]}catch(e){window[cb]=undefined}
+            if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/')){
+              writeCachedItemImage(imageId,dataUrl);
+              im.src=dataUrl;
+            }else console.warn('공통 아이템 이미지 데이터를 받지 못했습니다:',name);
+          };
+          const imageTag=document.createElement('script');imageTag.async=true;
+          imageTag.src=DROPART_APPS_SCRIPT_URL+'?image='+encodeURIComponent(imageId)+'&callback='+cb+'&_='+Date.now();
+          imageTag.onerror=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}console.warn('공통 아이템 이미지 API 오류:',name)};
+          document.head.appendChild(imageTag);
+        });
       }else{
         // 이전 API 응답과의 호환 경로
         im.src=entry.imageUrl;
