@@ -929,23 +929,16 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxDTUWa
   modal.addEventListener('click',e=>{if(e.target===modal)closeAdmin()});
   window.addEventListener('message',e=>{
     if(!e.data||typeof e.data!=='object')return;
-    // Apps Script HTML Service는 실제 콘텐츠를 googleusercontent.com 하위 프레임에서
-    // 실행할 수 있으므로 frame.contentWindow와 직접 비교하지 않고 발신 origin을 확인합니다.
-    const origin=e.origin||'';
-    const fromAppsScript = origin==='https://script.google.com' ||
-      origin==='https://script.googleusercontent.com' ||
-      origin.endsWith('.script.googleusercontent.com') ||
-      origin.endsWith('.googleusercontent.com');
-    if(!fromAppsScript)return;
-    if(e.data.type==='dropart-request-embedded-items'){
+    if(e.data.type==='dropart-request-embedded-items'&&typeof e.data.requestId==='string'){
       let entries=[];
       try{
         entries=typeof getCustomItemEntries==='function'
           ? getCustomItemEntries()
           : JSON.parse(document.getElementById('sharedCustomItems').textContent||'[]');
+        if(!Array.isArray(entries))entries=[];
       }catch(err){console.error('기존 아이템 데이터 추출 실패',err)}
-      // 요청을 보낸 실제 프레임(중첩 iframe 포함)에 직접 응답합니다.
-      try{e.source.postMessage({type:'dropart-embedded-items',items:entries},e.origin)}
+      // 요청 ID로 응답을 연결합니다. Apps Script의 중첩/불투명 origin에도 대응합니다.
+      try{e.source.postMessage({type:'dropart-embedded-items',requestId:e.data.requestId,items:entries},'*')}
       catch(err){console.error('관리자 페이지로 아이템 전달 실패',err)}
     }
     if(e.data.type==='dropart-items-updated'){
