@@ -218,7 +218,7 @@ footer#authorCredit{color:var(--muted)}
 </div>
 <p class="hint">작은 메쉬 칸으로 이미지를 줄일 때 색상을 읽어들이는 샘플 수를 조절합니다. '상'은 더 세밀하게, '하'는 더 가볍게 처리합니다.</p>
 </div>
-<div class="field" id="imageRotationField"><label for="imageRotation">이미지 회전 <span id="imageRotationText">0°</span></label><input id="imageRotation" type="range" min="-180" max="180" step="1" value="0" style="width:100%"><div id="imageRotationPresets" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px"><button type="button" class="secondary" data-angle="-180" style="padding:8px 3px;font-size:12px">-180˚</button><button type="button" class="secondary" data-angle="-90" style="padding:8px 3px;font-size:12px">-90˚</button><button type="button" class="secondary" data-angle="-45" style="padding:8px 3px;font-size:12px">-45˚</button><button type="button" class="secondary" data-angle="0" style="padding:8px 3px;font-size:12px">-0˚</button><button type="button" class="secondary" data-angle="45" style="padding:8px 3px;font-size:12px">45˚</button><button type="button" class="secondary" data-angle="90" style="padding:8px 3px;font-size:12px">90˚</button><button type="button" class="secondary" data-angle="180" style="padding:8px 3px;font-size:12px">180˚</button></div></div><div class="field" id="blackCandyPriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="blackCandyPriority" type="checkbox" style="width:16px;height:16px"> 검은 테두리 목캔디 우선 배치</label></div><div class="field" id="outlinePriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="outlinePriority" type="checkbox" style="width:16px;height:16px"> 윤곽선 보정</label></div><div class="field" id="contrastCorrectionField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="contrastCorrection" type="checkbox" style="width:16px;height:16px"> 명암 보정</label></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><h2 id="sourcePaletteHeading" style="margin-top:20px">사용 아이템</h2><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
+<div class="field" id="imageRotationField"><label for="imageRotation">이미지 회전 <span id="imageRotationText">0°</span></label><input id="imageRotation" type="range" min="-180" max="180" step="1" value="0" style="width:100%"><div id="imageRotationPresets" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px"><button type="button" class="secondary" data-angle="-180" style="padding:8px 3px;font-size:12px">-180˚</button><button type="button" class="secondary" data-angle="-90" style="padding:8px 3px;font-size:12px">-90˚</button><button type="button" class="secondary" data-angle="-45" style="padding:8px 3px;font-size:12px">-45˚</button><button type="button" class="secondary" data-angle="0" style="padding:8px 3px;font-size:12px">-0˚</button><button type="button" class="secondary" data-angle="45" style="padding:8px 3px;font-size:12px">45˚</button><button type="button" class="secondary" data-angle="90" style="padding:8px 3px;font-size:12px">90˚</button><button type="button" class="secondary" data-angle="180" style="padding:8px 3px;font-size:12px">180˚</button></div></div><div class="field" id="blackCandyPriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="blackCandyPriority" type="checkbox" style="width:16px;height:16px"> 검은 테두리 목캔디 우선 배치</label></div><div class="field" id="outlinePriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="outlinePriority" type="checkbox" style="width:16px;height:16px"> 윤곽 보정</label></div><div class="field" id="contrastCorrectionField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="contrastCorrection" type="checkbox" style="width:16px;height:16px"> 명암 보정</label></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><h2 id="sourcePaletteHeading" style="margin-top:20px">사용 아이템</h2><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
 
 <button id="openAdminManager" type="button" class="secondary" style="width:100%">🔐 아이템 관리</button>
 <p class="hint" style="margin:8px 0 0">아이템은 관리자 인증 후 추가·삭제할 수 있습니다.</p>
@@ -864,16 +864,69 @@ let rh=Math.max(1,Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(an
 let source=document.createElement('canvas');source.width=rw;source.height=rh;
 let rctx=source.getContext('2d');rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';rctx.translate(rw/2,rh/2);rctx.rotate(angle);rctx.drawImage(img,-sw/2,-sh/2);
 bounds=imageBounds(source);
-let factor=samplingQuality==='high'?6:samplingQuality==='low'?2:4,a=document.createElement('canvas');a.width=cols*factor;a.height=rows*factor;let ac=a.getContext('2d',{willReadFrequently:true}),imageScale=(+$('imageSourceZoom').value||0)/100,scale=Math.min(cols/bounds.width,rows/bounds.height)*imageScale,iw=bounds.width*scale,ih=bounds.height*scale,ox=(cols-iw)/2,oy=(rows-ih)/2;ac.imageSmoothingEnabled=true;ac.imageSmoothingQuality=samplingQuality==='high'?'high':samplingQuality==='low'?'low':'medium';ac.clearRect(0,0,a.width,a.height);ac.drawImage(source,bounds.x,bounds.y,bounds.width,bounds.height,ox*factor,oy*factor,iw*factor,ih*factor);let sample=new Uint8ClampedArray(ac.getImageData(0,0,a.width,a.height).data);if($('contrastCorrection').checked){let src=new Uint8ClampedArray(sample);for(let y=1;y<a.height-1;y++)for(let x=1;x<a.width-1;x++){let k=(y*a.width+x)*4;for(let ch=0;ch<3;ch++){let avg=(src[k-4+ch]+src[k+4+ch]+src[k-a.width*4+ch]+src[k+a.width*4+ch])/4;sample[k+ch]=Math.max(0,Math.min(255,128+(src[k+ch]-128)*1.08+(src[k+ch]-avg)*.55))}}}const votes=new Float32Array(itemNames.length),touchedVotes=[],blackCandyIndex=itemNames.findIndex(name=>String(name).includes('목캔디'));for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let total=0,skinSampleCount=0,validSampleCount=0;touchedVotes.length=0;for(let sy=0;sy<factor;sy++)for(let sx=0;sx<factor;sx++){let px=x*factor+sx,py=y*factor+sy,k=(py*a.width+px)*4;if(sample[k+3]<30)continue;let r=sample[k],g=sample[k+1],b=sample[k+2],lum=.2126*r+.7152*g+.0722*b,[skinHue,skinSat,skinVal]=hsv(r,g,b);validSampleCount++;if(isSkinTonePixel(r,g,b))skinSampleCount++;let spread=Math.max(r,g,b)-Math.min(r,g,b),edgeLeft=(py*a.width+Math.max(0,px-1))*4,edgeRight=(py*a.width+Math.min(a.width-1,px+1))*4,edgeUp=(Math.max(0,py-1)*a.width+px)*4,edgeDown=(Math.min(a.height-1,py+1)*a.width+px)*4,edgeLum=q=>.2126*sample[q]+.7152*sample[q+1]+.0722*sample[q+2],edgeBase=lum,brighterNeighbor=Math.max(edgeLum(edgeLeft),edgeLum(edgeRight),edgeLum(edgeUp),edgeLum(edgeDown))-edgeBase,isBlackOutline=lum<105&&brighterNeighbor>=55,pi=$('blackCandyPriority').checked&&blackCandyIndex>=0&&activeItems[blackCandyIndex]!==false&&isBlackOutline?blackCandyIndex:nearest(r,g,b);if(pi<0)continue;let weight=1;
- if($('outlinePriority').checked){
- let edgeLeft=(py*a.width+Math.max(0,px-1))*4,edgeRight=(py*a.width+Math.min(a.width-1,px+1))*4,
- edgeUp=(Math.max(0,py-1)*a.width+px)*4,edgeDown=(Math.min(a.height-1,py+1)*a.width+px)*4;
- let edgeLum=q=>.2126*sample[q]+.7152*sample[q+1]+.0722*sample[q+2];
- let edgeBase=.2126*r+.7152*g+.0722*b;
- let edgeContrast=Math.max(Math.abs(edgeBase-edgeLum(edgeLeft)),Math.abs(edgeBase-edgeLum(edgeRight)),Math.abs(edgeBase-edgeLum(edgeUp)),Math.abs(edgeBase-edgeLum(edgeDown)));
- if(edgeBase<155&&edgeContrast>35)weight+=Math.min(5,(edgeContrast-35)/22);
+let factor=samplingQuality==='high'?8:samplingQuality==='low'?4:6,a=document.createElement('canvas');a.width=cols*factor;a.height=rows*factor;let ac=a.getContext('2d',{willReadFrequently:true}),imageScale=(+$('imageSourceZoom').value||0)/100,scale=Math.min(cols/bounds.width,rows/bounds.height)*imageScale,iw=bounds.width*scale,ih=bounds.height*scale,ox=(cols-iw)/2,oy=(rows-ih)/2;ac.imageSmoothingEnabled=true;ac.imageSmoothingQuality=samplingQuality==='high'?'high':samplingQuality==='low'?'low':'medium';ac.clearRect(0,0,a.width,a.height);ac.drawImage(source,bounds.x,bounds.y,bounds.width,bounds.height,ox*factor,oy*factor,iw*factor,ih*factor);
+let sample=new Uint8ClampedArray(ac.getImageData(0,0,a.width,a.height).data);
+const sourceSample=new Uint8ClampedArray(sample),sampleWidth=a.width,sampleHeight=a.height,sampleCount=sampleWidth*sampleHeight;
+const lumAt=(data,k)=>.2126*data[k]+.7152*data[k+1]+.0722*data[k+2];
+const rgbDistance=(r1,g1,b1,r2,g2,b2)=>Math.hypot(r1-r2,g1-g2,b1-b2);
+// 명암 보정: 전체 이미지를 하얗게 밀거나 임의의 S자 대비를 만들지 않는다.
+// 원본에 이미 존재하는 국부적인 밝고 어두운 차이(Y-주변 평균)만 완만하게 복원한다.
+if($('contrastCorrection').checked){
+ const w=sampleWidth,h=sampleHeight,lumMap=new Float32Array(sampleCount),integral=new Float64Array((w+1)*(h+1));
+ for(let y=0;y<h;y++){
+  let rowSum=0;
+  for(let x=0;x<w;x++){
+   const idx=y*w+x,k=idx*4;
+   if(sourceSample[k+3]>=30)lumMap[idx]=lumAt(sourceSample,k);
+   rowSum+=lumMap[idx];
+   integral[(y+1)*(w+1)+(x+1)]=integral[y*(w+1)+(x+1)]+rowSum;
+  }
  }
- if(votes[pi]===0)touchedVotes.push(pi);votes[pi]+=weight;total+=weight}if(!total)continue;let pi=-1,best=-1;for(let j=0;j<touchedVotes.length;j++){const i=touchedVotes[j];if(votes[i]>best||(votes[i]===best&&(pi<0||i<pi))){best=votes[i];pi=i}votes[i]=0}if(pi<0)continue;cells.push({x:x+1,y:y+1,color:colors[pi],index:pi,skin:validSampleCount>0&&skinSampleCount/validSampleCount>=.32&&nearestSkinCandidates.has(pi),item:itemNames[pi]||('추가 아이템 '+(pi+1))})}cells.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.x-b.x);
+ const radius=Math.max(2,Math.min(6,Math.round(factor*.55)));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const idx=y*w+x,k=idx*4;if(sourceSample[k+3]<30)continue;
+  const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1);
+  const A=integral[y0*(w+1)+x0],B=integral[y0*(w+1)+x1],C=integral[y1*(w+1)+x0],D=integral[y1*(w+1)+x1];
+  let count=0;for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++)if(sourceSample[(yy*w+xx)*4+3]>=30)count++;
+  if(!count)continue;
+  const localMean=(D-B-C+A)/count,originalLum=lumMap[idx],detail=originalLum-localMean;
+  // 기존 명암 차이가 있는 곳에만 적용. 아주 작은 노이즈는 무시하고 강한 변화는 제한한다.
+  if(Math.abs(detail)<3.5)continue;
+  const recovered=Math.max(-16,Math.min(16,detail*.72));
+  const correctedLum=Math.max(0,Math.min(255,originalLum+recovered));
+  const ratio=originalLum>1?correctedLum/originalLum:1;
+  for(let ch=0;ch<3;ch++)sample[k+ch]=Math.max(0,Math.min(255,Math.round(sourceSample[k+ch]*ratio)));
+ }
+}
+// 윤곽 보정은 원본에 실제 존재하는 검은색 선 픽셀만 검출한다.
+// 붉은색/유채색 경계나 넓은 어두운 면적은 윤곽으로 취급하지 않는다.
+const outlineStrength=new Float32Array(sampleCount);
+if($('outlinePriority').checked){
+ for(let y=1;y<sampleHeight-1;y++)for(let x=1;x<sampleWidth-1;x++){
+  const idx=y*sampleWidth+x,k=idx*4;if(sourceSample[k+3]<30)continue;
+  const r=sourceSample[k],g=sourceSample[k+1],b=sourceSample[k+2];
+  const centerLum=lumAt(sourceSample,k),chroma=Math.max(r,g,b)-Math.min(r,g,b);
+  // 무채색에 가까운 검은 픽셀만 대상으로 하고, 주변보다 실제로 어두운 곳만 선으로 인정.
+  if(centerLum>92||chroma>24)continue;
+  let contrast=0;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+   const nk=((y+dy)*sampleWidth+x+dx)*4;if(sourceSample[nk+3]<30)continue;
+   contrast=Math.max(contrast,lumAt(sourceSample,nk)-centerLum);
+  }
+  // 선이 있던 픽셀에만 약하게 반영. 넓은 면은 주변 대비가 낮아 통과하지 않는다.
+  if(contrast>=22)outlineStrength[idx]=Math.min(36,contrast-22);
+ }
+}
+const votes=new Float32Array(itemNames.length),touchedVotes=[],blackCandyIndex=itemNames.findIndex(name=>String(name).replace(/\s/g,'').includes('목캔디')),blindMineIndex=itemNames.findIndex(name=>String(name).replace(/\s/g,'').includes('블라인드마인')),blackCandyEnabled=$('blackCandyPriority').checked&&blackCandyIndex>=0&&blindMineIndex>=0&&activeItems[blackCandyIndex]!==false;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let total=0,skinSampleCount=0,validSampleCount=0,bestOutlineStrength=0,bestOutlineIndex=-1;touchedVotes.length=0;for(let sy=0;sy<factor;sy++)for(let sx=0;sx<factor;sx++){let px=x*factor+sx,py=y*factor+sy,k=(py*a.width+px)*4;if(sample[k+3]<30)continue;let r=sample[k],g=sample[k+1],b=sample[k+2],lum=.2126*r+.7152*g+.0722*b,[skinHue,skinSat,skinVal]=hsv(r,g,b);validSampleCount++;if(isSkinTonePixel(r,g,b))skinSampleCount++;let sampleIndex=py*a.width+px,pi=nearest(r,g,b);if(pi<0)continue;
+ // 검은 테두리 옵션은 선을 추측하지 않는다. 원래 '블라인드 마인'으로 선택된 타일만 목캔디로 치환한다.
+ if(blackCandyEnabled&&pi===blindMineIndex)pi=blackCandyIndex;
+ let weight=1;
+ // 윤곽 보정은 실제 검은 선 픽셀의 기존 색상 투표만 소폭 보강한다. 다른 색상/주변 타일은 강제 치환하지 않는다.
+ if($('outlinePriority').checked){const lineStrength=outlineStrength[sampleIndex];if(lineStrength>0)weight+=Math.min(1.25,lineStrength/40);}
+ if(votes[pi]===0)touchedVotes.push(pi);votes[pi]+=weight;total+=weight}if(!total)continue;let pi=-1,best=-1;
+ // 타일 안의 샘플 투표로 원래 배치 형태를 유지한다. 윤곽 옵션으로 타일 전체를 강제 치환하지 않는다.
+ for(let j=0;j<touchedVotes.length;j++){const i=touchedVotes[j];if(votes[i]>best||(votes[i]===best&&(pi<0||i<pi))){best=votes[i];pi=i}votes[i]=0}
+ if(pi<0)continue;for(let j=0;j<touchedVotes.length;j++)votes[touchedVotes[j]]=0;cells.push({x:x+1,y:y+1,color:colors[pi],index:pi,skin:validSampleCount>0&&skinSampleCount/validSampleCount>=.32&&nearestSkinCandidates.has(pi),item:itemNames[pi]||('추가 아이템 '+(pi+1))})}cells.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.x-b.x);
 /* 1·2번 자동 변환 결과를 3번 자유 색칠 탭의 배치 데이터로 동기화 */
 if(!paintInitialized){paintCols=cols;paintRows=rows;
 $('paintCols').value=cols;$('paintRows').value=rows;$('paintColsText').textContent=cols+'개';$('paintRowsText').textContent=rows+'개';
