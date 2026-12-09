@@ -1042,7 +1042,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqSwTSwL_elEmVOsov5zkZSritPVZz4XpK_V5uhxwDdEHDpuuXw760vFeR1BbzJxw9/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOuTDx5cyXx68eiwzrnHD0eArz9YUhrU6tGwSoVC2HB89fhZxeKhkg_70TfM9fbBWt/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1233,10 +1233,16 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqSwTS
       if(statsEl)statsEl.textContent='방문 통계 서버 연결 필요';
       return;
     }
+    function renderVisitStats(){
+      if(!statsEl)return;
+      statsEl.textContent='접속 중 '+(statsEl.dataset.online||'집계 중')+'명 · 일일 방문자 '+(statsEl.dataset.today||'집계 중')+'명 · 누적 방문자 '+(statsEl.dataset.total||'집계 중')+'명';
+    }
     const callback='dropArtVisitStatsCallback';
     window[callback]=function(payload){
       if(statsEl&&payload&&payload.ok){
-        statsEl.textContent='누적 방문 '+Number(payload.total).toLocaleString()+'회 · 오늘 '+Number(payload.today).toLocaleString()+'회';
+        statsEl.dataset.total=Number(payload.total).toLocaleString();
+        statsEl.dataset.today=Number(payload.today).toLocaleString();
+        renderVisitStats();
       }else if(statsEl){
         statsEl.textContent='방문 통계를 불러오지 못했습니다.';
       }
@@ -1247,9 +1253,50 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqSwTS
     tag.src=DROPART_APPS_SCRIPT_URL+'?action=visit&callback='+callback+'&_='+Date.now();
     tag.onerror=()=>{if(statsEl)statsEl.textContent='방문 통계를 불러오지 못했습니다.';try{delete window[callback]}catch(e){window[callback]=undefined}};
     document.head.appendChild(tag);
+
+    // 탭별 식별자를 유지하고 30초마다 heartbeat를 전송합니다.
+    let clientId='';
+    try {
+      clientId=sessionStorage.getItem('dropArtOnlineClientId')||'';
+      if(!clientId){
+        clientId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):
+          ('tab'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+        sessionStorage.setItem('dropArtOnlineClientId',clientId);
+      }
+    } catch(e) {
+      clientId='tab'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+    }
+    let heartbeatTimer=0, heartbeatBusy=false;
+    function sendHeartbeat(){
+      if(document.visibilityState==='hidden'||heartbeatBusy)return;
+      heartbeatBusy=true;
+      const hbCallback='dropArtHeartbeatCallback';
+      window[hbCallback]=function(payload){
+        if(statsEl&&payload&&payload.ok){
+          statsEl.dataset.online=Number(payload.online).toLocaleString();
+          renderVisitStats();
+        }
+        heartbeatBusy=false;
+        try{delete window[hbCallback]}catch(e){window[hbCallback]=undefined}
+      };
+      const oldHeartbeat=document.getElementById('dropArtHeartbeatScript');if(oldHeartbeat)oldHeartbeat.remove();
+      const heartbeatTag=document.createElement('script');heartbeatTag.id='dropArtHeartbeatScript';
+      heartbeatTag.src=DROPART_APPS_SCRIPT_URL+'?action=heartbeat&clientId='+encodeURIComponent(clientId)+'&callback='+hbCallback+'&_='+Date.now();
+      heartbeatTag.onerror=()=>{heartbeatBusy=false;try{delete window[hbCallback]}catch(e){window[hbCallback]=undefined}};
+      document.head.appendChild(heartbeatTag);
+    }
+    function startHeartbeat(){
+      if(heartbeatTimer)clearInterval(heartbeatTimer);
+      sendHeartbeat();
+      heartbeatTimer=setInterval(sendHeartbeat,30000);
+    }
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sendHeartbeat()});
+    window.addEventListener('pageshow',startHeartbeat);
+    window.addEventListener('pagehide',()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=0});
+    startHeartbeat();
   });
 })();
-</script><footer id="authorCredit"><span id="dropArtVisitStats" style="display:block;margin-bottom:5px;font-size:12px;color:var(--muted)">누적 방문  집계 중 · 오늘  집계 중</span>제작자 반달냥 (tw봄길)</footer></body></html>
+</script><footer id="authorCredit"><span id="dropArtVisitStats" style="display:block;margin-bottom:5px;font-size:12px;color:var(--muted)">접속 중 집계 중 · 일일 방문자 집계 중 · 누적 방문자 집계 중</span>제작자 반달냥 (tw봄길)</footer></body></html>
 
 
 
