@@ -1042,7 +1042,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzn-mufT_73y-dHN1NLi7dZWIxHDJBDlg1ECyd3QZPumE3swRi4GvThFj1U5hRzw1LD/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqSwTSwL_elEmVOsov5zkZSritPVZz4XpK_V5uhxwDdEHDpuuXw760vFeR1BbzJxw9/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1225,8 +1225,31 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzn-muf
     const status=document.getElementById('status');if(status)status.textContent='공통 아이템 '+entries.length+'개를 서버에서 불러왔습니다.';
   }
   refreshRemoteCustomItems();
+
+  // 페이지에 접속하거나 새로고침할 때마다 방문 기록을 1회 추가합니다.
+  window.addEventListener('DOMContentLoaded',function(){
+    const statsEl=document.getElementById('dropArtVisitStats');
+    if(!ready()){
+      if(statsEl)statsEl.textContent='방문 통계 서버 연결 필요';
+      return;
+    }
+    const callback='dropArtVisitStatsCallback';
+    window[callback]=function(payload){
+      if(statsEl&&payload&&payload.ok){
+        statsEl.textContent='누적 방문 '+Number(payload.total).toLocaleString()+'회 · 오늘 '+Number(payload.today).toLocaleString()+'회';
+      }else if(statsEl){
+        statsEl.textContent='방문 통계를 불러오지 못했습니다.';
+      }
+      try{delete window[callback]}catch(e){window[callback]=undefined}
+    };
+    const old=document.getElementById('dropArtVisitCounterScript');if(old)old.remove();
+    const tag=document.createElement('script');tag.id='dropArtVisitCounterScript';
+    tag.src=DROPART_APPS_SCRIPT_URL+'?action=visit&callback='+callback+'&_='+Date.now();
+    tag.onerror=()=>{if(statsEl)statsEl.textContent='방문 통계를 불러오지 못했습니다.';try{delete window[callback]}catch(e){window[callback]=undefined}};
+    document.head.appendChild(tag);
+  });
 })();
-</script><footer id="authorCredit">제작자 반달냥 (tw봄길)</footer></body></html>
+</script><footer id="authorCredit"><span id="dropArtVisitStats" style="display:block;margin-bottom:5px;font-size:12px;color:var(--muted)">누적 방문  집계 중 · 오늘  집계 중</span>제작자 반달냥 (tw봄길)</footer></body></html>
 
 
 
