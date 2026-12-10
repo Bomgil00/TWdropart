@@ -218,7 +218,24 @@ footer#authorCredit{color:var(--muted)}
 </div>
 <p class="hint">작은 메쉬 칸으로 이미지를 줄일 때 색상을 읽어들이는 샘플 수를 조절합니다. '상'은 더 세밀하게, '하'는 더 가볍게 처리합니다.</p>
 </div>
-<div class="field" id="imageRotationField"><label for="imageRotation">이미지 회전 <span id="imageRotationText">0°</span></label><input id="imageRotation" type="range" min="-180" max="180" step="1" value="0" style="width:100%"><div id="imageRotationPresets" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px"><button type="button" class="secondary" data-angle="-180" style="padding:8px 3px;font-size:12px">-180˚</button><button type="button" class="secondary" data-angle="-90" style="padding:8px 3px;font-size:12px">-90˚</button><button type="button" class="secondary" data-angle="-45" style="padding:8px 3px;font-size:12px">-45˚</button><button type="button" class="secondary" data-angle="0" style="padding:8px 3px;font-size:12px">-0˚</button><button type="button" class="secondary" data-angle="45" style="padding:8px 3px;font-size:12px">45˚</button><button type="button" class="secondary" data-angle="90" style="padding:8px 3px;font-size:12px">90˚</button><button type="button" class="secondary" data-angle="180" style="padding:8px 3px;font-size:12px">180˚</button></div></div><div class="field" id="blackCandyPriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="blackCandyPriority" type="checkbox" style="width:16px;height:16px"> 검은 테두리 목캔디 우선 배치</label></div><div class="field" id="outlinePriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="outlinePriority" type="checkbox" style="width:16px;height:16px"> 윤곽 보정</label></div><div class="field" id="contrastCorrectionField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="contrastCorrection" type="checkbox" style="width:16px;height:16px"> 명암 보정</label></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><h2 id="sourcePaletteHeading" style="margin-top:20px">사용 아이템</h2><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
+<div class="field" id="imageRotationField"><label for="imageRotation">이미지 회전 <span id="imageRotationText">0°</span></label><input id="imageRotation" type="range" min="-180" max="180" step="1" value="0" style="width:100%"><div id="imageRotationPresets" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px"><button type="button" class="secondary" data-angle="-180" style="padding:8px 3px;font-size:12px">-180˚</button><button type="button" class="secondary" data-angle="-90" style="padding:8px 3px;font-size:12px">-90˚</button><button type="button" class="secondary" data-angle="-45" style="padding:8px 3px;font-size:12px">-45˚</button><button type="button" class="secondary" data-angle="0" style="padding:8px 3px;font-size:12px">-0˚</button><button type="button" class="secondary" data-angle="45" style="padding:8px 3px;font-size:12px">45˚</button><button type="button" class="secondary" data-angle="90" style="padding:8px 3px;font-size:12px">90˚</button><button type="button" class="secondary" data-angle="180" style="padding:8px 3px;font-size:12px">180˚</button></div></div><div class="field" id="blackCandyPriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="blackCandyPriority" type="checkbox" style="width:16px;height:16px"> 검은 선 목캔디 우선 배치</label><p id="blackCandyPriorityHint" class="hint" style="display:none;margin:7px 0 0 24px">#191919 (RGB 25, 25, 25)에 가까운 검은 선이 감지되면 블라인드 마인 대신 목캔디를 배치합니다.</p></div><div class="field" id="outlinePriorityField">
+<label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="outlinePriority" type="checkbox" style="width:16px;height:16px"> 윤곽 보정</label>
+<div id="outlineStrengthField" style="display:none;margin:9px 0 0 24px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
+<label for="outlineStrength" style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>윤곽 보정 강도</span><strong id="outlineStrengthText">1.0배</strong></label>
+<input id="outlineStrength" type="range" min="-3" max="3" step="0.1" value="1" style="width:100%;accent-color:var(--accent)">
+</div></div>
+<div class="field" id="contrastCorrectionField">
+<label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="contrastCorrection" type="checkbox" style="width:16px;height:16px"> 명암 보정</label>
+<div id="contrastStrengthField" style="display:none;margin:9px 0 0 24px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
+<label for="contrastStrength" style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>명암 보정 강도</span><strong id="contrastStrengthText">1.0배</strong></label>
+<input id="contrastStrength" type="range" min="-3" max="3" step="0.1" value="1" style="width:100%;accent-color:var(--accent)">
+</div></div>
+<div class="field" id="saturationCorrectionField">
+<label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="saturationCorrection" type="checkbox" style="width:16px;height:16px"> 채도 보정</label>
+<div id="saturationStrengthField" style="display:none;margin:9px 0 0 24px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
+<label for="saturationStrength" style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>채도 보정 강도</span><strong id="saturationStrengthText">1.0배</strong></label>
+<input id="saturationStrength" type="range" min="-3" max="3" step="0.1" value="1" style="width:100%;accent-color:var(--accent)">
+</div></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><h2 id="sourcePaletteHeading" style="margin-top:20px">사용 아이템</h2><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
 
 <button id="openAdminManager" type="button" class="secondary" style="width:100%">🔐 아이템 관리</button>
 <p class="hint" style="margin:8px 0 0">아이템은 관리자 인증 후 추가·삭제할 수 있습니다.</p>
@@ -892,10 +909,22 @@ if($('contrastCorrection').checked){
   const localMean=(D-B-C+A)/count,originalLum=lumMap[idx],detail=originalLum-localMean;
   // 기존 명암 차이가 있는 곳에만 적용. 아주 작은 노이즈는 무시하고 강한 변화는 제한한다.
   if(Math.abs(detail)<3.5)continue;
-  const recovered=Math.max(-16,Math.min(16,detail*.72));
+  const contrastMultiplier=+$("contrastStrength").value||0;
+  const recovered=Math.max(-32,Math.min(32,detail*.72*contrastMultiplier));
   const correctedLum=Math.max(0,Math.min(255,originalLum+recovered));
   const ratio=originalLum>1?correctedLum/originalLum:1;
   for(let ch=0;ch<3;ch++)sample[k+ch]=Math.max(0,Math.min(255,Math.round(sourceSample[k+ch]*ratio)));
+ }
+}
+// 채도 보정: 원본의 밝기(휘도)는 유지하면서 회색축에서 색상 성분만 조절한다.
+// 1.0배를 기본 보정값으로 사용한다. 값이 낮을수록 채도를 줄이고 높을수록 더 강하게 높인다. 0.0배는 원본 채도 유지한다.
+if($('saturationCorrection').checked){
+ const saturationSetting=+$('saturationStrength').value;
+ const saturationMultiplier=Math.max(0,Math.min(2,1+saturationSetting/3));
+ for(let i=0;i<sampleCount;i++){
+  const k=i*4;if(sourceSample[k+3]<30)continue;
+  const gray=.2126*sample[k]+.7152*sample[k+1]+.0722*sample[k+2];
+  for(let ch=0;ch<3;ch++)sample[k+ch]=Math.max(0,Math.min(255,Math.round(gray+(sample[k+ch]-gray)*saturationMultiplier)));
  }
 }
 // 윤곽 보정은 원본에 실제 존재하는 검은색 선 픽셀만 검출한다.
@@ -922,7 +951,7 @@ const votes=new Float32Array(itemNames.length),touchedVotes=[],blackCandyIndex=i
  if(blackCandyEnabled&&pi===blindMineIndex)pi=blackCandyIndex;
  let weight=1;
  // 윤곽 보정은 실제 검은 선 픽셀의 기존 색상 투표만 소폭 보강한다. 다른 색상/주변 타일은 강제 치환하지 않는다.
- if($('outlinePriority').checked){const lineStrength=outlineStrength[sampleIndex];if(lineStrength>0)weight+=Math.min(1.25,lineStrength/40);}
+ if($("outlinePriority").checked){const lineStrength=outlineStrength[sampleIndex];if(lineStrength>0)weight+=Math.max(-0.95,Math.min(2.5,(lineStrength/40)*(+$("outlineStrength").value||0)));}
  if(votes[pi]===0)touchedVotes.push(pi);votes[pi]+=weight;total+=weight}if(!total)continue;let pi=-1,best=-1;
  // 타일 안의 샘플 투표로 원래 배치 형태를 유지한다. 윤곽 옵션으로 타일 전체를 강제 치환하지 않는다.
  for(let j=0;j<touchedVotes.length;j++){const i=touchedVotes[j];if(votes[i]>best||(votes[i]===best&&(pi<0||i<pi))){best=votes[i];pi=i}votes[i]=0}
@@ -970,7 +999,7 @@ function loadPicture(f,source){if(!f||!f.type.startsWith('image/'))return;hidden
  $('gridModeTab').setAttribute('aria-pressed',String(gridMode));$('paintModeTab').setAttribute('aria-pressed',String(paint));$('imageModeTab').setAttribute('aria-pressed',String(imageMode));
  $('palette').style.display=gridMode?'grid':'none';
  $('sourceImageField').style.display=paint?'none':'';
- $('blackCandyPriorityField').style.display=gridMode?'':'none';$('outlinePriorityField').style.display=gridMode?'':'none';$('contrastCorrectionField').style.display=gridMode?'':'none';$('sourcePaletteHeading').style.display=gridMode?'':'none';
+ $('blackCandyPriorityField').style.display=gridMode?'':'none';$('outlinePriorityField').style.display=gridMode?'':'none';$('contrastCorrectionField').style.display=gridMode?'':'none';$('saturationCorrectionField').style.display=gridMode?'':'none';$('sourcePaletteHeading').style.display=gridMode?'':'none';
  let sourceHints=document.querySelectorAll('.panel > .hint');sourceHints.forEach((el,i)=>{if(i===0)el.style.display=paint||imageMode?'none':'';});
  $('materialDetails').style.display='none';$('materialTotal').style.display='none';
  const paintItemCountPanel=$('paintItemCountPanel');if(paintItemCountPanel)paintItemCountPanel.style.display=imageMode?'none':'';
@@ -998,7 +1027,18 @@ function setGridLinesVisible(checked){
  $('gridLinesToggle').checked=showGridLines;
  
  render();
-}$('gridLinesToggle').onchange=()=>setGridLinesVisible($('gridLinesToggle').checked);$('gridModeTab').onclick=()=>window.switchMode(false);$('gridShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gridShape').value=b.dataset.shape;if($('mode').value!=='image')$('mode').value=b.dataset.shape;updateShapeButtons();render()});$('paintShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('paintShape').value=b.dataset.shape;updateShapeButtons();renderPaint()});$("blackCandyPriority").onchange=()=>render();$("outlinePriority").onchange=()=>render();$("contrastCorrection").onchange=()=>render();['cols','rows'].forEach(id=>$(id).oninput=()=>{$(id+'Text').textContent=$(id).value+'개';render()});$('mode').onchange=()=>{updateModeUI();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('zoom').oninput=updateZoom;$('imageColorLimit').oninput=()=>{$('imageColorLimitText').textContent=$('imageColorLimit').value;$('imageSourceZoomText').textContent=$('imageSourceZoom').value;renderImageMode()};$('imageSourceZoom').oninput=()=>{$('imageSourceZoomText').textContent=$('imageSourceZoom').value;render()};function setImageRotation(angle){$('imageRotation').value=angle;$('imageRotationText').textContent=angle+'°';render();$('imageRotationPresets').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.angle)===Number(angle);b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))})}$('imageRotation').oninput=()=>setImageRotation(+$('imageRotation').value);$('imageRotationPresets').querySelectorAll('button').forEach(b=>b.onclick=()=>setImageRotation(+b.dataset.angle));function setSamplingQuality(v){samplingQuality=v;$('samplingQualityButtons').querySelectorAll('button').forEach(b=>{let active=b.dataset.quality===v;b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))});render()}
+}$('gridLinesToggle').onchange=()=>setGridLinesVisible($('gridLinesToggle').checked);$('gridModeTab').onclick=()=>window.switchMode(false);$('gridShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gridShape').value=b.dataset.shape;if($('mode').value!=='image')$('mode').value=b.dataset.shape;updateShapeButtons();render()});$('paintShapeButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('paintShape').value=b.dataset.shape;updateShapeButtons();renderPaint()});$("blackCandyPriority").onchange=()=>{ $("blackCandyPriorityHint").style.display=$("blackCandyPriority").checked?"block":"none"; render(); };
+function updateCorrectionControls(){
+ $("outlineStrengthField").style.display=$("outlinePriority").checked?"block":"none";
+ $("contrastStrengthField").style.display=$("contrastCorrection").checked?"block":"none";
+ $("saturationStrengthField").style.display=$("saturationCorrection").checked?"block":"none";
+}
+$("outlinePriority").onchange=()=>{updateCorrectionControls();render()};
+$("contrastCorrection").onchange=()=>{updateCorrectionControls();render()};
+$("saturationCorrection").onchange=()=>{updateCorrectionControls();render()};
+$("outlineStrength").oninput=()=>{$("outlineStrengthText").textContent=(+$("outlineStrength").value).toFixed(1)+"배";render()};
+$("contrastStrength").oninput=()=>{$("contrastStrengthText").textContent=(+$("contrastStrength").value).toFixed(1)+"배";render()};$("saturationStrength").oninput=()=>{$("saturationStrengthText").textContent=(+$("saturationStrength").value).toFixed(1)+"배";render()};
+updateCorrectionControls();['cols','rows'].forEach(id=>$(id).oninput=()=>{$(id+'Text').textContent=$(id).value+'개';render()});$('mode').onchange=()=>{updateModeUI();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};$('zoom').oninput=updateZoom;$('imageColorLimit').oninput=()=>{$('imageColorLimitText').textContent=$('imageColorLimit').value;$('imageSourceZoomText').textContent=$('imageSourceZoom').value;renderImageMode()};$('imageSourceZoom').oninput=()=>{$('imageSourceZoomText').textContent=$('imageSourceZoom').value;render()};function setImageRotation(angle){$('imageRotation').value=angle;$('imageRotationText').textContent=angle+'°';render();$('imageRotationPresets').querySelectorAll('button').forEach(b=>{const active=Number(b.dataset.angle)===Number(angle);b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))})}$('imageRotation').oninput=()=>setImageRotation(+$('imageRotation').value);$('imageRotationPresets').querySelectorAll('button').forEach(b=>b.onclick=()=>setImageRotation(+b.dataset.angle));function setSamplingQuality(v){samplingQuality=v;$('samplingQualityButtons').querySelectorAll('button').forEach(b=>{let active=b.dataset.quality===v;b.style.background=active?'var(--accent-strong)':'var(--surface-3)';b.style.color=active?'#fff':'var(--text)';b.setAttribute('aria-pressed',String(active))});render()}
 $('samplingQualityButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>setSamplingQuality(b.dataset.quality));
 function centerPaintCanvas(){const box=$('scroll');if(!box)return;box.scrollLeft=Math.max(0,(c.offsetWidth-box.clientWidth)/2);box.scrollTop=Math.max(0,(c.offsetHeight-box.clientHeight)/2)}
 $('fitZoom').onclick=()=>{$('zoom').value=100;updateZoom();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas)};
@@ -1042,7 +1082,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOuTDx5cyXx68eiwzrnHD0eArz9YUhrU6tGwSoVC2HB89fhZxeKhkg_70TfM9fbBWt/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZH-G3w7U2dsDKenaGMfJCxrhG1VYhq5FS0v5W4CPzb_J9riLANkQfGl34ZVIf00l6/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1226,7 +1266,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOuTDx
   }
   refreshRemoteCustomItems();
 
-  // 페이지에 접속하거나 새로고침할 때마다 방문 기록을 1회 추가합니다.
+  // 브라우저별 고유 방문자 ID를 사용해 하루 1회만 방문 기록을 추가합니다.
   window.addEventListener('DOMContentLoaded',function(){
     const statsEl=document.getElementById('dropArtVisitStats');
     if(!ready()){
@@ -1250,7 +1290,18 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOuTDx
     };
     const old=document.getElementById('dropArtVisitCounterScript');if(old)old.remove();
     const tag=document.createElement('script');tag.id='dropArtVisitCounterScript';
-    tag.src=DROPART_APPS_SCRIPT_URL+'?action=visit&callback='+callback+'&_='+Date.now();
+    let visitorId='';
+    try {
+      visitorId=localStorage.getItem('dropArtDailyVisitorId')||'';
+      if(!/^[A-Za-z0-9_-]{20,80}$/.test(visitorId)){
+        visitorId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):
+          ('visitor'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+        localStorage.setItem('dropArtDailyVisitorId',visitorId);
+      }
+    } catch(e) {
+      visitorId='visitor'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+    }
+    tag.src=DROPART_APPS_SCRIPT_URL+'?action=visit&clientId='+encodeURIComponent(visitorId)+'&callback='+callback+'&_='+Date.now();
     tag.onerror=()=>{if(statsEl)statsEl.textContent='방문 통계를 불러오지 못했습니다.';try{delete window[callback]}catch(e){window[callback]=undefined}};
     document.head.appendChild(tag);
 
