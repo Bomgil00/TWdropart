@@ -558,7 +558,8 @@ function getPaintGridCache(g,scale,pixelW,pixelH){
  const layer=document.createElement('canvas');layer.width=pixelW;layer.height=pixelH;
  const layerCtx=layer.getContext('2d');layerCtx.setTransform(scale,0,0,scale,0,0);
  layerCtx.fillStyle='#fff';layerCtx.fillRect(0,0,g.W,g.H);
- if(showGridLines){if(g.iso)drawIsoGridOverlayClean(paintCols,paintRows,g.cw,g.ch,g.pad,g.pad,layerCtx);else drawTenCellGuides(paintCols,paintRows,g.tw,g.tw,g.pad,g.pad,layerCtx);}
+ // 사각 격자는 기존처럼 배경 캐시에 포함하고, 아이소메트릭 눈금은 아이템 위에 마지막으로 그립니다.
+ if(showGridLines&&!g.iso)drawTenCellGuides(paintCols,paintRows,g.tw,g.tw,g.pad,g.pad,layerCtx);
  paintGridCache=layer;paintGridCacheKey=key;return layer;
 }
 function renderPaint(updateUI=true){
@@ -595,6 +596,8 @@ function renderPaint(updateUI=true){
   }
  }
  ctx.restore();
+ // 그림판 아이소메트릭 눈금은 아이템 렌더링이 끝난 뒤 최상단에 표시합니다.
+ if(iso&&showGridLines)drawIsoGridOverlayClean(paintCols,paintRows,cw,ch,pad,pad,ctx);
  if(resized||updateUI)updateZoom();
  if(updateUI)updatePaintSummary();
 }
@@ -1082,7 +1085,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZH-G3w7U2dsDKenaGMfJCxrhG1VYhq5FS0v5W4CPzb_J9riLANkQfGl34ZVIf00l6/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIZaECvu5OlkRmyzc2Wfti4WZ-ki-95UPMeHJWuSb8AZO_nKH6Izm612jYil6YOIrH/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
