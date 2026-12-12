@@ -201,6 +201,12 @@ footer#authorCredit{color:var(--muted)}
 @media(max-width:600px){#palette{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}#palette .auto-item-tile,#palette .auto-item-pick{width:38px;height:38px;min-width:38px;min-height:38px}#palette .auto-item-pick img{width:30px;height:30px}}
 #customItemEditor{display:none!important}
 </style>
+<style>
+#sourcePaletteHeader{margin-bottom:12px}
+#toggleAllAutoItems{white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s}
+#toggleAllAutoItems.auto-items-all-active{background:var(--accent-soft);color:var(--accent-strong);border-color:var(--accent-strong);box-shadow:inset 0 0 0 1px var(--accent-strong)}
+#palette .auto-item-pick:not(.selected){filter:grayscale(.7);opacity:.32}
+</style>
 </head><body data-theme="light"><header class="appbar"><div class="brandmark">TW</div><div class="brandcopy"><strong>HOME : 드랍아트</strong></div><div class="appbar-spacer"></div><button id="themeToggle" class="theme-toggle" type="button" aria-label="라이트 모드로 변경">☀️ <span>라이트 모드</span></button></header><h1>테일즈위버 드랍아트 작업실</h1><p class="sub">&#80;&#78;&#71;&#32;&#54028;&#51068;&#47196;&#32;&#46020;&#50504;&#51012;&#32;&#51200;&#51109;&#54633;&#45768;&#45796;&#46;</p><div class="layout"><section class="panel"><div class="modeTabs" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="tablist" aria-label="표현 모드"><button id="imageModeTab" type="button" role="tab" aria-pressed="true" class="active" onclick="switchMode('image')">이미지</button><button id="gridModeTab" type="button" role="tab" aria-pressed="false" onclick="switchMode(false)">자동 배치</button><button id="paintModeTab" type="button" role="tab" aria-pressed="false" onclick="switchMode('paint')">그림판</button></div><div id="paintTools" style="display:none;border:1px solid #e5e1e9;border-radius:8px;padding:12px;margin:0 0 12px;background:#faf9fb">
 <div class="row"><div class="field"><label for="paintCols">가로 <span id="paintColsText">64개</span></label><input id="paintCols" type="range" min="4" max="256" value="64" step="1" style="width:100%"></div><div class="field"><label for="paintRows">세로 <span id="paintRowsText">64개</span></label><input id="paintRows" type="range" min="4" max="256" value="64" step="1" style="width:100%"></div></div>
 
@@ -214,9 +220,9 @@ footer#authorCredit{color:var(--muted)}
 <div class="field" id="samplingQualityField">
 <label>메쉬 샘플링 단계</label>
 <div id="samplingQualityButtons" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
-<button type="button" class="secondary" data-quality="high">상</button><button type="button" class="secondary" data-quality="normal">기본</button><button type="button" class="secondary" data-quality="low">하</button>
+<button type="button" class="secondary" data-quality="high">고밀도</button><button type="button" class="secondary" data-quality="normal">기본</button><button type="button" class="secondary" data-quality="low">저밀도</button>
 </div>
-<p class="hint">작은 메쉬 칸으로 이미지를 줄일 때 색상을 읽어들이는 샘플 수를 조절합니다. '상'은 더 세밀하게, '하'는 더 가볍게 처리합니다.</p>
+<p class="hint">작은 메쉬 칸으로 이미지를 줄일 때 색상을 읽어들이는 샘플 수를 조절합니다. '고밀도'는 더 세밀하게, '저밀도'는 더 가볍게 처리합니다.</p>
 </div>
 <div class="field" id="imageRotationField"><label for="imageRotation">이미지 회전 <span id="imageRotationText">0°</span></label><input id="imageRotation" type="range" min="-180" max="180" step="1" value="0" style="width:100%"><div id="imageRotationPresets" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px"><button type="button" class="secondary" data-angle="-180" style="padding:8px 3px;font-size:12px">-180˚</button><button type="button" class="secondary" data-angle="-90" style="padding:8px 3px;font-size:12px">-90˚</button><button type="button" class="secondary" data-angle="-45" style="padding:8px 3px;font-size:12px">-45˚</button><button type="button" class="secondary" data-angle="0" style="padding:8px 3px;font-size:12px">-0˚</button><button type="button" class="secondary" data-angle="45" style="padding:8px 3px;font-size:12px">45˚</button><button type="button" class="secondary" data-angle="90" style="padding:8px 3px;font-size:12px">90˚</button><button type="button" class="secondary" data-angle="180" style="padding:8px 3px;font-size:12px">180˚</button></div></div><div class="field" id="blackCandyPriorityField"><label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="blackCandyPriority" type="checkbox" style="width:16px;height:16px"> 검은 선 목캔디 우선 배치</label><p id="blackCandyPriorityHint" class="hint" style="display:none;margin:7px 0 0 24px">#191919 (RGB 25, 25, 25)에 가까운 검은 선이 감지되면 블라인드 마인 대신 목캔디를 배치합니다.</p></div><div class="field" id="outlinePriorityField">
 <label style="display:flex;align-items:center;gap:8px;font-weight:650"><input id="outlinePriority" type="checkbox" style="width:16px;height:16px"> 윤곽 보정</label>
@@ -235,7 +241,7 @@ footer#authorCredit{color:var(--muted)}
 <div id="saturationStrengthField" style="display:none;margin:9px 0 0 24px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
 <label for="saturationStrength" style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>채도 보정 강도</span><strong id="saturationStrengthText">1.0배</strong></label>
 <input id="saturationStrength" type="range" min="-3" max="3" step="0.1" value="1" style="width:100%;accent-color:var(--accent)">
-</div></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><h2 id="sourcePaletteHeading" style="margin-top:20px">사용 아이템</h2><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
+</div></div><div class="field" id="gridShapeField"><label>격자 형태</label><div class="shapeToggle" id="gridShapeButtons" role="group" aria-label="격자 형태"><button type="button" data-shape="square" aria-pressed="true" title="기본 사각형 격자">□</button><button type="button" data-shape="iso" aria-pressed="false" title="아이소메트릭 격자">◇</button></div><select id="gridShape" hidden><option value="square">기본</option><option value="iso">아이소메트릭</option></select></div><input id="mode" type="hidden" value="image"><p class="hint">가로·세로 타일 수를 사이드바에서 조절합니다. 기본은 정면 사각형 격자이며, 아이소메트릭은 23% 기울기의 마름모 격자로 변환합니다.</p><div class="field gridLinesToggleField"><label for="gridLinesToggle">눈금 표시</label><label class="switchToggle"><input type="checkbox" id="gridLinesToggle" checked><span class="switchTrack"></span></label></div><div id="sourcePaletteHeader" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px"><h2 id="sourcePaletteHeading" style="margin:0">사용 아이템</h2><button id="toggleAllAutoItems" type="button" class="secondary" style="flex:none;padding:7px 12px;font-size:12px">전체 해제</button></div><div id="palette" class="palette"></div><p id="materialTotal" class="materialTotal">&#52509;&#32;&#51116;&#47308;&#58;&#32;&#48;&#44060;</p><details id="materialDetails" class="materialDetails" open><summary id="materialSummary">&#63;&#63;&#63;&#32;&#63;&#63;&#32;&#40;&#48;&#63;&#41;</summary><div id="materialBreakdown" class="materialBreakdown"></div></details><div id="serverItemAdmin" style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)">
 
 <button id="openAdminManager" type="button" class="secondary" style="width:100%">🔐 아이템 관리</button>
 <p class="hint" style="margin:8px 0 0">아이템은 관리자 인증 후 추가·삭제할 수 있습니다.</p>
@@ -269,7 +275,7 @@ footer#authorCredit{color:var(--muted)}
 </div><div class="scroll" id="scroll"><canvas id="canvas" width="800" height="600"></canvas></div><div id="paintItemCountPanel" style="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)"><div id="paintItemCountTotal" style="font-weight:700;font-size:14px">전체 배치 아이템: 0개</div><details open style="margin-top:7px"><summary style="cursor:pointer;font-size:12px;font-weight:650">아이템별 수량</summary><div id="paintItemCountBreakdown" class="materialBreakdown" style="margin-top:8px"></div></details></div><section id="imageColorStats" style="display:none;margin:12px 0 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px"><strong style="font-size:14px">이미지 색상 분석</strong></div><div id="imageColorList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px"></div></section><p id="status" class="status">그림을 불러오면 도안이 표시됩니다.</p></section></div>
 <script>
 (()=>{const body=document.body,btn=document.getElementById('themeToggle');const saved=localStorage.getItem('dropArtTheme');if(saved==='dark')body.dataset.theme='dark';else body.dataset.theme='light';const refresh=()=>{const dark=body.dataset.theme==='dark';btn.innerHTML=dark?'☀️ <span>라이트 모드</span>':'🌙 <span>다크 모드</span>';btn.setAttribute('aria-label',dark?'라이트 모드로 변경':'다크 모드로 변경')};refresh();btn.addEventListener('click',()=>{body.dataset.theme=body.dataset.theme==='dark'?'light':'dark';localStorage.setItem('dropArtTheme',body.dataset.theme);refresh()})})();
-const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let img=null,cells=[],outputScale=1,paintImage=null,paintLayer=null,paintCtx=null,paintTool="brush",paintDrawing=false,paintPointerId=null,paintHistory=[],paintRedo=[],paintLast=null,paintMask=null,paintCols=64,paintRows=64,paintPlaced=new Map(),paintInitialized=false,paintSelected=0,itemNames=[],colors=[];let samplingQuality="normal",hiddenImageColors=new Set();
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let img=null,cells=[],outputScale=1,paintImage=null,paintLayer=null,paintCtx=null,paintTool="brush",paintDrawing=false,paintPointerId=null,paintHistory=[],paintRedo=[],paintLast=null,paintStrokeChanges=null,paintMask=null,paintCols=64,paintRows=64,paintPlaced=new Map(),paintInitialized=false,paintSelected=0,itemNames=[],colors=[];let samplingQuality="normal",hiddenImageColors=new Set();
 const builtInItemCount=0;let breadIndex=-1,itemIcons=[];
 let customAutoColor=[];
 const customItemRawData=[];
@@ -395,7 +401,21 @@ function extractPalette(source){let cv=document.createElement('canvas'),scale=Ma
  root.style.display=wasOpen?'grid':'none';
 }
 
-function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name;const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=name+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)})}
+function updateAutoItemToggleButton(){
+ const button=$("toggleAllAutoItems");if(!button)return;
+ const anyActive=activeItems.some(value=>value!==false);
+ const allActive=activeItems.length>0&&activeItems.every(value=>value!==false);
+ button.textContent=anyActive?"전체 해제":"전체 선택";
+ button.classList.toggle("auto-items-all-active",allActive);
+ button.setAttribute("aria-pressed",String(allActive));
+ button.title=anyActive?"사용 아이템 전체 해제":"사용 아이템 전체 선택";
+}
+function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name;const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=name+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);pick.setAttribute("aria-pressed",String(activeItems[i]!==false));const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)});updateAutoItemToggleButton()}
+$("toggleAllAutoItems").onclick=()=>{
+ const enableAll=activeItems.some(value=>value!==false);
+ activeItems=activeItems.map(()=>!enableAll);
+ drawPalette();render();
+};
 function cleanIcon(im){let c=document.createElement("canvas");c.width=im.width;c.height=im.height;let x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);let d=x.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=[];function seed(i){q.push(i)}for(let xx=0;xx<w;xx++){seed(xx);seed((h-1)*w+xx)}for(let yy=0;yy<h;yy++){seed(yy*w);seed(yy*w+w-1)}while(q.length){let p=q.pop();if(p<0||p>=w*h||seen[p])continue;let j=p*4,r=a[j],g=a[j+1],b=a[j+2];let bg=(r>205&&Math.abs(r-g)<48&&Math.abs(g-b)<48)||(b>r+18&&g>r+8&&r>150);if(!bg)continue;seen[p]=1;a[j+3]=0;let xx=p%w,yy=(p/w)|0;if(xx)q.push(p-1);if(xx<w-1)q.push(p+1);if(yy)q.push(p-w);if(yy<h-1)q.push(p+w)}x.putImageData(d,0,0);return c}function hsv(r,g,b){r/=255;g/=255;b/=255;let mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0,s=mx===0?0:d/mx;if(d){if(mx===r)h=((g-b)/d+(g<b?6:0))/6;else if(mx===g)h=((b-r)/d+2)/6;else h=((r-g)/d+4)/6}return[h,s,mx]}
 let nearestPalette=[],nearestColorCache=new Map(),nearestSkinCandidates=new Set();
 // 사용자가 지정한 두 가지 기준 살색(RGB)을 중심으로 후보를 판별합니다.
@@ -587,8 +607,9 @@ function renderPaint(updateUI=true){
    let sw,sh,centerX,centerY;
    if(iso){sw=tw;sh=sw*sprite.height/sprite.width;centerX=pad+cx;centerY=pad+cy-sh/2;}
    else{const fit=Math.min(tw/sprite.width,tw/sprite.height);sw=sprite.width*fit;sh=sprite.height*fit;centerX=pad+x*tw+tw/2;centerY=pad+y*tw+tw/2;}
-   const spriteAngle=(+$('imageRotation').value||0)*Math.PI/180;
-   ctx.save();ctx.translate(centerX,centerY);ctx.rotate(spriteAngle);ctx.drawImage(sprite,-sw/2,-sh/2,sw,sh);ctx.restore();
+   // 이미지 회전은 원본 이미지의 색상/배치 위치를 계산할 때만 적용합니다.
+   // 아이템 PNG 자체는 자동 배치 모드와 동일하게 원래 방향으로 출력합니다.
+   ctx.drawImage(sprite,centerX-sw/2,centerY-sh/2,sw,sh);
   }else{
    ctx.fillStyle=colors[index]||'#888';
    if(iso){ctx.beginPath();ctx.moveTo(pad+cx,pad+cy-ch);ctx.lineTo(pad+cx+cw,pad+cy);ctx.lineTo(pad+cx,pad+cy+ch);ctx.lineTo(pad+cx-cw,pad+cy);ctx.closePath();ctx.fill();}
@@ -608,7 +629,11 @@ async function savePaintDraft(){const contents=JSON.stringify(paintDraftObject()
 function schedulePaintDraftSave(){if($('mode').value!=='paint')return;clearTimeout(paintDraftTimer);paintDraftTimer=setTimeout(savePaintDraftLocal,350)}
 function applyPaintDraft(d){if(!d||!Array.isArray(d.placed))throw new Error('invalid draft');clearTimeout(paintDraftTimer);paintCols=Math.max(4,Math.min(256,+d.cols||64));paintRows=Math.max(4,Math.min(256,+d.rows||64));$('paintCols').value=paintCols;$('paintRows').value=paintRows;$('paintColsText').textContent=paintCols+'개';$('paintRowsText').textContent=paintRows+'개';$('paintShape').value=d.shape==='square'?'square':'iso';paintPlaced=new Map();for(const [key,name] of d.placed){const m=/^(\d+),(\d+)$/.exec(key||'');const i=itemNames.indexOf(name);if(!m||i<0)continue;const x=+m[1],y=+m[2];if(x<paintCols&&y<paintRows)paintPlaced.set(key,i)}const sel=itemNames.indexOf(d.selected);paintSelected=sel>=0?sel:0;paintHistory=[];paintRedo=[];paintInitialized=true;$('mode').value='paint';drawPaintItems();updateModeUI();renderPaint();$('status').textContent='임시 작업 파일을 불러왔습니다.'}
 function loadPaintDraft(){const input=$('paintDraftFile');input.value='';input.click()}
-function paintSnapshot(){paintHistory.push(new Map(paintPlaced));if(paintHistory.length>60)paintHistory.shift();paintRedo=[]}
+function applyPaintHistoryAction(action,direction){
+ const changes=action&&action.changes;if(!Array.isArray(changes))return;
+ const list=direction==='undo'?[...changes].reverse():changes;
+ for(const change of list){const value=change[direction==='undo'?'before':'after'];if(value===null)paintPlaced.delete(change.key);else paintPlaced.set(change.key,value);}
+}
 function paintCanvasCoords(e){
  const rect=c.getBoundingClientRect(),g=paintGeometry();
  const cssW=rect.width||1,cssH=rect.height||1;
@@ -679,22 +704,51 @@ function paintCell(e){
  }
  if(!touched.length){const p=paintPoint(e);if(p&&p.x>=0&&p.y>=0)touched.push(p.x+','+p.y);}
  let changed=false;
- for(const key of touched){if(paintTool==='eraser'){if(paintPlaced.delete(key))changed=true;}else if(paintPlaced.get(key)!==paintSelected){paintPlaced.set(key,paintSelected);changed=true;}}
+ for(const key of touched){
+  const exists=paintPlaced.has(key),current=exists?paintPlaced.get(key):null;
+  const next=paintTool==='eraser'?null:paintSelected;
+  if(current===next)continue;
+  if(paintStrokeChanges&&!paintStrokeChanges.has(key))paintStrokeChanges.set(key,{key,before:current});
+  if(next===null)paintPlaced.delete(key);else paintPlaced.set(key,next);
+  changed=true;
+ }
  if(changed)schedulePaintRender();
  paintBrushMove(e);
 }
 function paintStart(e){
  if($('mode').value!=='paint'||!e.isPrimary||e.button!==0||paintDrawing)return;
- e.preventDefault();paintDrawing=true;paintPointerId=e.pointerId;paintLast={clientX:e.clientX,clientY:e.clientY};
- paintSnapshot();paintCell(e);
+ e.preventDefault();paintDrawing=true;paintPointerId=e.pointerId;paintLast={clientX:e.clientX,clientY:e.clientY};paintStrokeChanges=new Map();
+ try{c.setPointerCapture(e.pointerId)}catch(_e){}
+ paintCell(e);
 }
-function paintMove(e){if(paintDrawing&&e.pointerId===paintPointerId){paintLast={clientX:e.clientX,clientY:e.clientY};paintCell(e);}else paintBrushMove(e);}
+function paintMove(e){
+ if(paintDrawing&&e.pointerId===paintPointerId){
+  const previous=paintLast||{clientX:e.clientX,clientY:e.clientY};
+  const dx=e.clientX-previous.clientX,dy=e.clientY-previous.clientY,dist=Math.hypot(dx,dy);
+  const brush=+$('paintBrushSize').value||1,step=Math.max(2,Math.min(10,brush/2));
+  const steps=Math.max(1,Math.ceil(dist/step));
+  for(let i=1;i<=steps;i++)paintCell({clientX:previous.clientX+dx*i/steps,clientY:previous.clientY+dy*i/steps});
+  paintLast={clientX:e.clientX,clientY:e.clientY};
+ }else paintBrushMove(e);
+}
 function paintEnd(e){
  if(!paintDrawing||!e||e.pointerId!==paintPointerId)return;
+ const pointerId=paintPointerId;
  paintDrawing=false;paintPointerId=null;paintLast=null;
- // 마지막 프레임을 반영한 뒤 통계/자동 저장은 스트로크당 한 번만 처리합니다.
+ try{if(c.hasPointerCapture(pointerId))c.releasePointerCapture(pointerId)}catch(_e){}
+ const hadChanges=!!(paintStrokeChanges&&paintStrokeChanges.size);
+ if(hadChanges){
+  const changes=[];
+  for(const change of paintStrokeChanges.values())changes.push({...change,after:paintPlaced.has(change.key)?paintPlaced.get(change.key):null});
+  if(changes.length){paintHistory.push({changes});paintRedo=[];}
+  // 기록은 최대 60개 작업, 총 10만 칸 변경까지만 유지해 메모리 사용을 제한합니다.
+  let historyCells=()=>paintHistory.reduce((n,a)=>n+a.changes.length,0)+paintRedo.reduce((n,a)=>n+a.changes.length,0);
+  while(paintHistory.length>60||historyCells()>100000)paintHistory.shift();
+ }
+ paintStrokeChanges=null;
+ // 마지막 프레임을 반영한 뒤 통계/자동 저장은 실제 변경이 있었던 스트로크에 한 번만 처리합니다.
  if(paintRenderFrame){cancelAnimationFrame(paintRenderFrame);paintRenderFrame=0;renderPaint(false);}
- updatePaintSummary();
+ if(hadChanges)updatePaintSummary();
 }
 function rgbToLab(r,g,b){
  const linear=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
@@ -864,14 +918,6 @@ function renderImageMode(){
   else ctx.rect(px,py,tw,tw);
   ctx.fill();
  }
- // 픽셀 구분선과 10칸 단위의 기준선을 표시한다.
- for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-  const px=iso?(x-y+rows)*cw+cw:x*tw,py=iso?(x+y)*ch+ch:y*tw;
-  ctx.beginPath();
-  if(iso){ctx.moveTo(px,py-ch);ctx.lineTo(px+cw,py);ctx.lineTo(px,py+ch);ctx.lineTo(px-cw,py);ctx.closePath();}
-  else ctx.rect(px,py,tw,tw);
-  // 눈금은 픽셀 채우기 이후 공통 오버레이에서 한 번만 표시
- }
  ctx.restore();
  if(showGridLines){if(iso)drawGridOverlay(cols,rows,cw,ch,pad,pad,true);else drawTenCellGuides(cols,rows,tw,tw,pad,pad);}
  updateImageColorStats(displayPixels,cols,rows);
@@ -892,14 +938,16 @@ const rgbDistance=(r1,g1,b1,r2,g2,b2)=>Math.hypot(r1-r2,g1-g2,b1-b2);
 // 명암 보정: 전체 이미지를 하얗게 밀거나 임의의 S자 대비를 만들지 않는다.
 // 원본에 이미 존재하는 국부적인 밝고 어두운 차이(Y-주변 평균)만 완만하게 복원한다.
 if($('contrastCorrection').checked){
- const w=sampleWidth,h=sampleHeight,lumMap=new Float32Array(sampleCount),integral=new Float64Array((w+1)*(h+1));
+ const w=sampleWidth,h=sampleHeight,lumMap=new Float32Array(sampleCount),integral=new Float64Array((w+1)*(h+1)),validIntegral=new Uint32Array((w+1)*(h+1));
  for(let y=0;y<h;y++){
-  let rowSum=0;
+  let rowSum=0,validRowSum=0;
   for(let x=0;x<w;x++){
-   const idx=y*w+x,k=idx*4;
-   if(sourceSample[k+3]>=30)lumMap[idx]=lumAt(sourceSample,k);
+   const idx=y*w+x,k=idx*4,valid=sourceSample[k+3]>=30;
+   if(valid){lumMap[idx]=lumAt(sourceSample,k);validRowSum++;}
    rowSum+=lumMap[idx];
-   integral[(y+1)*(w+1)+(x+1)]=integral[y*(w+1)+(x+1)]+rowSum;
+   const pos=(y+1)*(w+1)+(x+1),above=y*(w+1)+(x+1);
+   integral[pos]=integral[above]+rowSum;
+   validIntegral[pos]=validIntegral[above]+validRowSum;
   }
  }
  const radius=Math.max(2,Math.min(6,Math.round(factor*.55)));
@@ -907,7 +955,7 @@ if($('contrastCorrection').checked){
   const idx=y*w+x,k=idx*4;if(sourceSample[k+3]<30)continue;
   const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1);
   const A=integral[y0*(w+1)+x0],B=integral[y0*(w+1)+x1],C=integral[y1*(w+1)+x0],D=integral[y1*(w+1)+x1];
-  let count=0;for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++)if(sourceSample[(yy*w+xx)*4+3]>=30)count++;
+  const count=validIntegral[y1*(w+1)+x1]-validIntegral[y0*(w+1)+x1]-validIntegral[y1*(w+1)+x0]+validIntegral[y0*(w+1)+x0];
   if(!count)continue;
   const localMean=(D-B-C+A)/count,originalLum=lumMap[idx],detail=originalLum-localMean;
   // 기존 명암 차이가 있는 곳에만 적용. 아주 작은 노이즈는 무시하고 강한 변화는 제한한다.
@@ -974,8 +1022,7 @@ function loadPicture(f,source){if(!f||!f.type.startsWith('image/'))return;hidden
  $('imageColorLimitField').style.display=imageMode?'block':'none';
  $('imageSourceZoomField').style.display=imageMode?'block':'none';
  $('gridShapeField').style.display=paint?'none':'block';
- // 이미지 회전 설정은 그림판 모드에서 가로·세로 바로 아래에 배치하고,
- // 격자/이미지 모드에서는 기존 위치로 복귀시킨다.
+ // 그림판 모드에서는 회전으로 인한 배치 충돌을 방지하기 위해 회전 UI를 숨깁니다.
  const rotationField=$('imageRotationField');
  const gridToggleField=document.querySelector('.gridLinesToggleField');
  const paintActions=$('paintDraftActions');
@@ -984,9 +1031,9 @@ function loadPicture(f,source){if(!f||!f.type.startsWith('image/'))return;hidden
    $('paintTools').insertBefore(gridToggleField,paintActions);
  }else{
    $('paintTools').parentNode.insertBefore(rotationField,$('blackCandyPriorityField'));
-   $('sourcePaletteHeading').parentNode.insertBefore(gridToggleField,$('sourcePaletteHeading'));
+   $('sourcePaletteHeader').parentNode.insertBefore(gridToggleField,$('sourcePaletteHeader'));
  }
- rotationField.style.display='block';$('samplingQualityField').style.display=(gridMode||imageMode)?'block':'none';
+ rotationField.style.display=paint?'none':'block';$('samplingQualityField').style.display=(gridMode||imageMode)?'block':'none';
  $('paintTools').style.display=paint?'block':'none';
  let paintControls=$('paintPreviewControls');
  const paintPicker=$('paintItemPickerPanel');
@@ -1002,7 +1049,7 @@ function loadPicture(f,source){if(!f||!f.type.startsWith('image/'))return;hidden
  $('gridModeTab').setAttribute('aria-pressed',String(gridMode));$('paintModeTab').setAttribute('aria-pressed',String(paint));$('imageModeTab').setAttribute('aria-pressed',String(imageMode));
  $('palette').style.display=gridMode?'grid':'none';
  $('sourceImageField').style.display=paint?'none':'';
- $('blackCandyPriorityField').style.display=gridMode?'':'none';$('outlinePriorityField').style.display=gridMode?'':'none';$('contrastCorrectionField').style.display=gridMode?'':'none';$('saturationCorrectionField').style.display=gridMode?'':'none';$('sourcePaletteHeading').style.display=gridMode?'':'none';
+ $('blackCandyPriorityField').style.display=gridMode?'':'none';$('outlinePriorityField').style.display=gridMode?'':'none';$('contrastCorrectionField').style.display=gridMode?'':'none';$('saturationCorrectionField').style.display=gridMode?'':'none';$('sourcePaletteHeader').style.display=gridMode?'flex':'none';
  let sourceHints=document.querySelectorAll('.panel > .hint');sourceHints.forEach((el,i)=>{if(i===0)el.style.display=paint||imageMode?'none':'';});
  $('materialDetails').style.display='none';$('materialTotal').style.display='none';
  const paintItemCountPanel=$('paintItemCountPanel');if(paintItemCountPanel)paintItemCountPanel.style.display=imageMode?'none':'';
@@ -1081,11 +1128,11 @@ $('png').onclick=()=>{
   console.error('PNG 저장 오류:',error);
   $('status').textContent='PNG 저장에 실패했습니다. 브라우저 콘솔에서 오류를 확인해 주세요.';
  }
-};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length)return;paintRedo.push(new Map(paintPlaced));paintPlaced=paintHistory.pop();renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length)return;paintHistory.push(new Map(paintPlaced));paintPlaced=paintRedo.pop();renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
+};$('paintCols').oninput=()=>{$('paintColsText').textContent=$('paintCols').value+'개';resizePaint()};$('paintRows').oninput=()=>{$('paintRowsText').textContent=$('paintRows').value+'개';resizePaint()};function setPaintTool(tool){paintTool=tool;['brushTool','eraserTool'].forEach(id=>{let b=$(id),active=(id==='brushTool'&&tool==='brush')||(id==='eraserTool'&&tool==='eraser');b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}$('brushTool').onclick=()=>setPaintTool('brush');$('eraserTool').onclick=()=>setPaintTool('eraser');setPaintTool(paintTool);$('undoPaint').onclick=()=>{if(!paintHistory.length||paintDrawing)return;const action=paintHistory.pop();applyPaintHistoryAction(action,'undo');paintRedo.push(action);renderPaint()};$('redoPaint').onclick=()=>{if(!paintRedo.length||paintDrawing)return;const action=paintRedo.pop();applyPaintHistoryAction(action,'redo');paintHistory.push(action);renderPaint()};$('savePaintDraft').onclick=()=>savePaintDraft(true);$('loadPaintDraft').onclick=loadPaintDraft;$('paintDraftFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>applyPaintDraft(JSON.parse(t))).catch(()=>{$('status').textContent='${ko(0xD30C,0xC77C,0xC744,32,0xC77D,0xC744,32,0xC218,32,0xC5C6,0xC2B5,0xB2C8,0xB2E4,0x2E)}'}).finally(()=>{e.target.value=''});};c.addEventListener('pointerdown',paintStart);c.addEventListener('pointermove',paintMove);c.addEventListener('lostpointercapture',e=>{if(paintDrawing&&e.pointerId===paintPointerId)paintEnd(e)});window.addEventListener('pointerup',paintEnd,true);window.addEventListener('pointercancel',paintEnd,true);c.addEventListener('pointerleave',()=>{if(!paintDrawing)paintBrushHide()});$('paintBrushSize').addEventListener('input',()=>{$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';if(paintBrushCursor){const s=+$('paintBrushSize').value||1,v=Math.max(1,s);paintBrushCursor.style.width=v+'px';paintBrushCursor.style.height=v+'px'}});$('paintBrushSizeText').textContent=$('paintBrushSize').value+'px';$('imageColorLimitText').textContent=$('imageColorLimit').value;loadCustomItems();setImageRotation(0);setSamplingQuality('normal');updateModeUI();drawPalette();drawPaintItems();drawCustomItemDeleteList();render();if($('mode').value==='paint')requestAnimationFrame(centerPaintCanvas);
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIZaECvu5OlkRmyzc2Wfti4WZ-ki-95UPMeHJWuSb8AZO_nKH6Izm612jYil6YOIrH/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDVBS01x_FkU03Cmiyrk22y9h6Ui6aGXmZ4_I-qDCATgiq_pDLe2Pg98fav9b6T/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1132,8 +1179,10 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIZaEC
   const ITEM_IMAGE_CACHE_DB='dropArtItemImageCache_v1';
   const ITEM_IMAGE_CACHE_STORE='images';
   const ITEM_IMAGE_CACHE_TTL=24*60*60*1000;
+  let itemImageCacheDBPromise=null;
   function openItemImageCache(){
-    return new Promise(resolve=>{
+    if(itemImageCacheDBPromise)return itemImageCacheDBPromise;
+    itemImageCacheDBPromise=new Promise(resolve=>{
       if(!('indexedDB' in window)){resolve(null);return;}
       let request;
       try{request=indexedDB.open(ITEM_IMAGE_CACHE_DB,1)}catch(e){resolve(null);return;}
@@ -1141,10 +1190,15 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIZaEC
         const db=request.result;
         if(!db.objectStoreNames.contains(ITEM_IMAGE_CACHE_STORE))db.createObjectStore(ITEM_IMAGE_CACHE_STORE);
       };
-      request.onsuccess=()=>resolve(request.result);
-      request.onerror=()=>resolve(null);
-      request.onblocked=()=>resolve(null);
+      request.onsuccess=()=>{
+        const db=request.result;
+        db.onversionchange=()=>{db.close();itemImageCacheDBPromise=null;};
+        resolve(db);
+      };
+      request.onerror=()=>{itemImageCacheDBPromise=null;resolve(null);};
+      request.onblocked=()=>{itemImageCacheDBPromise=null;resolve(null);};
     });
+    return itemImageCacheDBPromise;
   }
   async function readCachedItemImage(imageId){
     const db=await openItemImageCache();if(!db)return null;
