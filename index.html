@@ -280,6 +280,8 @@ const builtInItemCount=0;let breadIndex=-1,itemIcons=[];
 let customAutoColor=[];
 const customItemRawData=[];
 const serverManagedItemIndices=new Set();
+const defaultOnByIndex=new Set();
+function isBasicItem(i){return defaultOnByIndex.has(i)}
 const CUSTOM_ITEMS_STORAGE_KEY="dropArtCustomItems_v1";
 function getCustomItemEntries(){
  const entries=[];
@@ -302,7 +304,7 @@ function loadCustomItems(){
   if(!Array.isArray(entries))return;
   entries.filter(entry=>entry&&typeof entry.name==="string"&&entry.icon).forEach(entry=>{
    const i=itemNames.length;itemNames.push(entry.name);customItemRawData[i]=entry.icon;
-   colors.push(entry.color||"#888888");customAutoColor[i]=entry.autoColor!==false;activeItems.push(true);
+   colors.push(entry.color||"#888888");customAutoColor[i]=entry.autoColor!==false;activeItems.push(false);
    const im=new Image();im.onload=()=>{itemIcons[i]=im;if(customAutoColor[i])colors[i]=getDominantItemColor(im);drawPalette();drawPaintItems();drawCustomItemDeleteList();if(img)render()};
    im.onerror=()=>console.warn("개인 아이템 이미지를 불러오지 못했습니다:",entry.name);im.src=entry.icon;
   });
@@ -410,7 +412,7 @@ function updateAutoItemToggleButton(){
  button.setAttribute("aria-pressed",String(allActive));
  button.title=anyActive?"사용 아이템 전체 해제":"사용 아이템 전체 선택";
 }
-function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name;const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=name+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);pick.setAttribute("aria-pressed",String(activeItems[i]!==false));const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)});updateAutoItemToggleButton()}
+function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name+" · "+(isBasicItem(i)?"기본 아이템":"특수 아이템");const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=tile.title+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);pick.setAttribute("aria-pressed",String(activeItems[i]!==false));const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)});updateAutoItemToggleButton()}
 $("toggleAllAutoItems").onclick=()=>{
  const enableAll=activeItems.some(value=>value!==false);
  activeItems=activeItems.map(()=>!enableAll);
@@ -1159,21 +1161,70 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
     }
   });
   window.refreshRemoteCustomItems=refreshRemoteCustomItems;
-  function refreshRemoteCustomItems(){
+  let seq=0, listVersion=0, imageVersion=0;
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  function requestData(params){
+    return new Promise(resolve=>{
+      const key='dropArtReply_'+(++seq),tag=document.createElement('script');
+      const timer=setTimeout(()=>finish(null),30000);
+      function finish(data){
+        clearTimeout(timer);tag.remove();delete window[key];resolve(data);
+      }
+      window[key]=finish;
+      tag.onerror=()=>finish(null);
+      tag.onload=()=>{if(window[key])finish(null)};
+      tag.src=DROPART_APPS_SCRIPT_URL+'?'+new URLSearchParams({...params,callback:key,_:Date.now()});
+      document.head.appendChild(tag);
+    });
+  }
+  async function refreshRemoteCustomItems(){
     if(!ready())return;
-    const callback='dropArtItemsCallback';
-    window[callback]=function(payload){
-      try{
-        if(!payload||!payload.ok||!payload.initialized)return;
-        replaceRemoteCustomItems(Array.isArray(payload.items)?payload.items:[]);
-      }catch(err){console.error('공통 아이템 반영 오류',err)}
-      finally{try{delete window[callback]}catch(e){window[callback]=undefined}}
-    };
-    const old=document.getElementById('dropArtRemoteItemsScript');if(old)old.remove();
-    const tag=document.createElement('script');tag.id='dropArtRemoteItemsScript';
-    tag.src=DROPART_APPS_SCRIPT_URL+'?callback='+callback+'&_='+Date.now();
-    tag.onerror=()=>{console.error('공통 아이템 서버에 연결하지 못했습니다.');const status=document.getElementById('status');if(status)status.textContent='스프레드시트 아이템을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'};
-    document.head.appendChild(tag);
+    const version=++listVersion;
+    for(const delay of [0,1500,4500]){
+      if(delay)await pause(delay);
+      const p=await requestData({});
+      if(version!==listVersion)return;
+      if(p?.ok && p.initialized && Array.isArray(p.items)){
+        replaceRemoteCustomItems(p.items);return;
+      }
+    }
+    document.getElementById('status').textContent='공통 아이템 목록을 받지 못했습니다. 새로고침해 주세요.';
+  }
+  async function loadIcons(jobs,version){
+    async function show(job,data){
+      if(typeof data!=='string'||!data.startsWith('data:image/'))return false;
+      const im=new Image();im.src=data;
+      try{await im.decode()}catch(e){return false}
+      if(version!==imageVersion)return false;
+      itemIcons[job.i]=im;scheduleItemImageUIRefresh();return true;
+    }
+    let pending=(await Promise.all(jobs.map(async job=>
+      await show(job,await readCachedItemImage(job.id))?null:job))).filter(Boolean);
+    for(const size of [6,3,1]){
+      if(!pending.length||version!==imageVersion)return;
+      if(size<6)await pause(size===3?1500:4000);
+      const queue=pending;pending=[];
+      async function worker(){
+        while(queue.length && version===imageVersion){
+          const group=queue.splice(0,size);
+          const data=group.length===1?[await requestData({image:group[0].id})]:
+            await requestData({images:group.map(j=>j.id).join(',')});
+          await Promise.all(group.map(async (job,k)=>{
+            if(await show(job,data?.[k]))writeCachedItemImage(job.id,data[k]);
+            else pending.push(job);
+          }));
+        }
+      }
+      await Promise.all([worker(),worker(),worker()]);
+    }
+    if(pending.length && version===imageVersion){
+      const status=document.getElementById('status');
+      status.textContent='이미지 '+pending.length+'개를 불러오지 못했습니다. ';
+      const retry=document.createElement('button');retry.type='button';retry.textContent='다시 시도';
+      retry.onclick=()=>{status.textContent='이미지 재시도 중…';loadIcons(pending,version).then(()=>{
+        if(status.textContent==='이미지 재시도 중…')status.textContent='이미지 로드 완료';
+      })};status.append(retry);
+    }
   }
   // 공통 아이템 이미지는 IndexedDB에 캐시해 재방문 시 서버 요청을 줄입니다.
   const ITEM_IMAGE_CACHE_DB='dropArtItemImageCache_v1';
@@ -1229,7 +1280,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
   }
   function replaceRemoteCustomItems(entries){
     if(typeof itemNames==='undefined'||typeof builtInItemCount==='undefined')return;
-    const oldNames=new Map(),localEntries=[];
+    const jobs=[],version=++imageVersion; const oldNames=new Map(),localEntries=[];
     for(let i=builtInItemCount;i<itemNames.length;i++){
       if(i===breadIndex)continue;
       oldNames.set(i,itemNames[i]);
@@ -1246,7 +1297,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
       itemNames.splice(i,1);colors.splice(i,1);customAutoColor.splice(i,1);customItemRawData.splice(i,1);activeItems.splice(i,1);itemIcons.splice(i,1);
       if(i<breadIndex)breadIndex--;
     }
-    serverManagedItemIndices.clear();
+    serverManagedItemIndices.clear();defaultOnByIndex.clear();
     const builtInIndexByName=new Map();
     for(let i=0;i<builtInItemCount;i++)builtInIndexByName.set(String(itemNames[i]),i);
     const newIndexByName=new Map();
@@ -1258,13 +1309,15 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
       if(i===undefined){
         i=itemNames.length;
         itemNames.push(name);colors.push(entry.color||'#888888');customAutoColor[i]=false;
-        customItemRawData[i]=entry.imageUrl;activeItems.push(true);itemIcons[i]=null;
+        customItemRawData[i]=entry.imageUrl;itemIcons[i]=null;
       }else{
         colors[i]=entry.color||colors[i]||'#888888';
         customItemRawData[i]=entry.imageUrl;
         customAutoColor[i]=false;
       }
       serverManagedItemIndices.add(i);
+      if(entry.defaultOn===true)defaultOnByIndex.add(i);
+      activeItems[i]=isBasicItem(i);
       newIndexByName.set(name,i);
       const im=new Image();
       im.onload=()=>{
@@ -1275,28 +1328,13 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
       im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
       const imageId=entry.imageId||entry.driveFileId;
       if(imageId){
-        // 캐시가 있으면 서버에 이미지 데이터를 다시 요청하지 않습니다.
-        readCachedItemImage(imageId).then(cachedData=>{
-          if(cachedData){im.src=cachedData;return;}
-          window.__dropArtImageSeq=(window.__dropArtImageSeq||0)+1;
-          const cb='dropArtImageData_'+window.__dropArtImageSeq;
-          window[cb]=(dataUrl)=>{
-            try{delete window[cb]}catch(e){window[cb]=undefined}
-            if(typeof dataUrl==='string'&&dataUrl.startsWith('data:image/')){
-              writeCachedItemImage(imageId,dataUrl);
-              im.src=dataUrl;
-            }else console.warn('공통 아이템 이미지 데이터를 받지 못했습니다:',name);
-          };
-          const imageTag=document.createElement('script');imageTag.async=true;
-          imageTag.src=DROPART_APPS_SCRIPT_URL+'?image='+encodeURIComponent(imageId)+'&callback='+cb+'&_='+Date.now();
-          imageTag.onerror=()=>{try{delete window[cb]}catch(e){window[cb]=undefined}console.warn('공통 아이템 이미지 API 오류:',name)};
-          document.head.appendChild(imageTag);
-        });
+        jobs.push({id:imageId,i});
       }else{
         // 이전 API 응답과의 호환 경로
         im.src=entry.imageUrl;
       }
     });
+    loadIcons(jobs,version);
     // 브라우저 개인 아이템은 서버 공통 목록과 별도로 유지합니다.
     localEntries.forEach(entry=>{
       if(newIndexByName.has(entry.name))return;
@@ -1332,21 +1370,8 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
     }
     function renderVisitStats(){
       if(!statsEl)return;
-      statsEl.textContent='접속 중 '+(statsEl.dataset.online||'집계 중')+'명 · 일일 방문자 '+(statsEl.dataset.today||'집계 중')+'명 · 누적 방문자 '+(statsEl.dataset.total||'집계 중')+'명';
+      statsEl.textContent='접속 중 '+(statsEl.dataset.online||'집계 중')+'명 · 일일 방문자 '+(statsEl.dataset.today||'집계 중')+'명 · 누적 방문자 '+(statsEl.dataset.total||'집계 중')+'명'+([statsEl.dataset.visit,statsEl.dataset.heartbeat].includes('delay')?' · 갱신 지연':'');
     }
-    const callback='dropArtVisitStatsCallback';
-    window[callback]=function(payload){
-      if(statsEl&&payload&&payload.ok){
-        statsEl.dataset.total=Number(payload.total).toLocaleString();
-        statsEl.dataset.today=Number(payload.today).toLocaleString();
-        renderVisitStats();
-      }else if(statsEl){
-        statsEl.textContent='방문 통계를 불러오지 못했습니다.';
-      }
-      try{delete window[callback]}catch(e){window[callback]=undefined}
-    };
-    const old=document.getElementById('dropArtVisitCounterScript');if(old)old.remove();
-    const tag=document.createElement('script');tag.id='dropArtVisitCounterScript';
     let visitorId='';
     try {
       visitorId=localStorage.getItem('dropArtDailyVisitorId')||'';
@@ -1358,10 +1383,6 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
     } catch(e) {
       visitorId='visitor'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
     }
-    tag.src=DROPART_APPS_SCRIPT_URL+'?action=visit&clientId='+encodeURIComponent(visitorId)+'&callback='+callback+'&_='+Date.now();
-    tag.onerror=()=>{if(statsEl)statsEl.textContent='방문 통계를 불러오지 못했습니다.';try{delete window[callback]}catch(e){window[callback]=undefined}};
-    document.head.appendChild(tag);
-
     // 탭별 식별자를 유지하고 30초마다 heartbeat를 전송합니다.
     let clientId='';
     try {
@@ -1374,34 +1395,35 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGmqDV
     } catch(e) {
       clientId='tab'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
     }
-    let heartbeatTimer=0, heartbeatBusy=false;
-    function sendHeartbeat(){
-      if(document.visibilityState==='hidden'||heartbeatBusy)return;
-      heartbeatBusy=true;
-      const hbCallback='dropArtHeartbeatCallback';
-      window[hbCallback]=function(payload){
-        if(statsEl&&payload&&payload.ok){
-          statsEl.dataset.online=Number(payload.online).toLocaleString();
+    function poll(action,id,fields,interval){
+      let timer,busy=false,failures=0,stopped=false;
+      async function tick(){
+        clearTimeout(timer);
+        if(stopped||busy||document.hidden)return;
+        busy=true;
+        try{
+          const p=await requestData({action,clientId:id});
+          if(!p?.ok||!fields.every(f=>Number.isFinite(p[f])))throw Error();
+          for(const f of fields)statsEl.dataset[f]=p[f].toLocaleString();
+          failures=0;
+        }catch(e){failures++}
+        finally{
+          busy=false;
+          statsEl.dataset[action]=failures?'delay':'ok';
           renderVisitStats();
+          if(!stopped&&!document.hidden)timer=setTimeout(tick,failures?Math.min(30000,5000*failures):interval);
         }
-        heartbeatBusy=false;
-        try{delete window[hbCallback]}catch(e){window[hbCallback]=undefined}
-      };
-      const oldHeartbeat=document.getElementById('dropArtHeartbeatScript');if(oldHeartbeat)oldHeartbeat.remove();
-      const heartbeatTag=document.createElement('script');heartbeatTag.id='dropArtHeartbeatScript';
-      heartbeatTag.src=DROPART_APPS_SCRIPT_URL+'?action=heartbeat&clientId='+encodeURIComponent(clientId)+'&callback='+hbCallback+'&_='+Date.now();
-      heartbeatTag.onerror=()=>{heartbeatBusy=false;try{delete window[hbCallback]}catch(e){window[hbCallback]=undefined}};
-      document.head.appendChild(heartbeatTag);
+      }
+      document.addEventListener('visibilitychange',tick);
+      window.addEventListener('online',tick);
+      window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer)});
+      window.addEventListener('pageshow',e=>{if(e.persisted){stopped=false;tick()}});
+      tick();
     }
-    function startHeartbeat(){
-      if(heartbeatTimer)clearInterval(heartbeatTimer);
-      sendHeartbeat();
-      heartbeatTimer=setInterval(sendHeartbeat,30000);
+    if(statsEl){
+      poll('heartbeat',clientId,['online'],30000);
+      poll('visit',visitorId,['today','total'],300000);
     }
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sendHeartbeat()});
-    window.addEventListener('pageshow',startHeartbeat);
-    window.addEventListener('pagehide',()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);heartbeatTimer=0});
-    startHeartbeat();
   });
 })();
 </script><footer id="authorCredit"><span id="dropArtVisitStats" style="display:block;margin-bottom:5px;font-size:12px;color:var(--muted)">접속 중 집계 중 · 일일 방문자 집계 중 · 누적 방문자 집계 중</span>제작자 반달냥 (tw봄길)</footer></body></html>
