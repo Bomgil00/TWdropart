@@ -2034,7 +2034,7 @@ function updateAutoItemToggleButton(){
  button.setAttribute("aria-pressed",String(allActive));
  button.title=anyActive?"사용 아이템 전체 해제":"사용 아이템 전체 선택";
 }
-function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name+" · "+(isBasicItem(i)?"기본 아이템":"특수 아이템");const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=tile.title+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);pick.setAttribute("aria-pressed",String(activeItems[i]!==false));const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)});updateAutoItemToggleButton()}
+function drawPalette(){const root=$("palette");if(!root)return;root.replaceChildren();itemNames.forEach((name,i)=>{const tile=document.createElement("div");tile.className="auto-item-tile";tile.title=name;const pick=document.createElement("button");pick.type="button";pick.className="auto-item-pick"+(activeItems[i]!==false?" selected":"");pick.title=tile.title+(activeItems[i]!==false?" · 사용 중":" · 사용 안 함");pick.setAttribute("aria-label",pick.title);pick.setAttribute("aria-pressed",String(activeItems[i]!==false));const icon=document.createElement("img");icon.alt="";if(i>=builtInItemCount)icon.classList.add("custom-item-icon");if(itemIcons[i])icon.src=itemIcons[i].src||itemIcons[i].toDataURL?.("image/png")||"";pick.append(icon);pick.onclick=()=>{activeItems[i]=activeItems[i]===false;drawPalette();render()};const color=document.createElement("input");color.type="color";color.value=colors[i]||"#888888";color.title=name+" 색상";color.setAttribute("aria-label",name+" 색상");color.oninput=()=>{colors[i]=color.value;customAutoColor[i]=false;saveCustomItems();render()};tile.append(pick,color);root.append(tile)});updateAutoItemToggleButton()}
 $("toggleAllAutoItems").onclick=()=>{
  const enableAll=activeItems.some(value=>value!==false);
  activeItems=activeItems.map(()=>!enableAll);
@@ -2756,7 +2756,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxFCd6JH8ax1ewOeRp0Lln1nopJ9Mm3k_-6svuz10eT4Qk4-wYBuWB9ijfOlSTVuYAR/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0sUBDV6LSli7pr_5E9kEXWCD20xPrxH4byfu98PRMDGcz7liLgnczezDw-gOfE2Wp/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
