@@ -2756,7 +2756,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby-SkvrA23f2QFBSVIF09eiqMI0ucuhaGneIamQXmz5KNk3BOZaGjAI-2krAtyypEmO/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZl0GOzt7VzpOAgG9DHE2oyOjxd6V06_uuuz950enWagW7sh2ukKkFSPO4Gb0yxl3F/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -2768,7 +2768,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby-Skvr
       alert('먼저 Code.gs를 Google Apps Script에 배포한 뒤, index.html의 DROPART_APPS_SCRIPT_URL에 웹 앱 주소를 입력해 주세요.');
       return;
     }
-    frame.src=DROPART_APPS_SCRIPT_URL+'?view=admin';
+    frame.src=DROPART_APPS_SCRIPT_URL+'?view=admin&theme='+ (document.body.dataset.theme==='dark'?'dark':'light');
     modal.style.display='flex';
   }
   function closeAdmin(){modal.style.display='none';}
