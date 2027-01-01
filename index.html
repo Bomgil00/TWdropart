@@ -1134,7 +1134,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3pgvzJNOg-WAMOmBjGQf4JvUzPoErmI_gC4bVLw41f-4hRjn9bCwmHIBYVethrlA7/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbytq0Qk00UNrvPgRVMTIEO0ML7xCyEpED3LhIWlCRUOcbsIa4M2m6G8d0F_fwyEYrCO/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -1182,7 +1182,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3pgvz
     const version=++listVersion;
     for(const delay of [0,1500,4500]){
       if(delay)await pause(delay);
-      const p=await requestData({});
+      const p=await requestData(delay?{}:{icons:1});
       if(version!==listVersion)return;
       if(p?.ok && p.initialized && Array.isArray(p.items)){
         replaceRemoteCustomItems(p.items);return;
@@ -1198,8 +1198,13 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3pgvz
       if(version!==imageVersion)return false;
       itemIcons[job.i]=im;scheduleItemImageUIRefresh();return true;
     }
-    let pending=(await Promise.all(jobs.map(async job=>
-      await show(job,await readCachedItemImage(job.id))?null:job))).filter(Boolean);
+    let pending=(await Promise.all(jobs.map(async job=>{
+      if(job.data && await show(job,job.data)){
+        writeCachedItemImage(job.id,job.data);
+        return null;
+      }
+      return await show(job,await readCachedItemImage(job.id))?null:job;
+    }))).filter(Boolean);
     for(const size of [6,3,1]){
       if(!pending.length||version!==imageVersion)return;
       if(size<6)await pause(size===3?1500:4000);
@@ -1270,7 +1275,7 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3pgvz
   }
   let itemImageRefreshTimer=0;
   function scheduleItemImageUIRefresh(){
-    if(itemImageRefreshTimer)clearTimeout(itemImageRefreshTimer);
+    if(itemImageRefreshTimer)return;
     itemImageRefreshTimer=setTimeout(()=>{
       itemImageRefreshTimer=0;
       drawPalette();drawPaintItems();
@@ -1328,12 +1333,13 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3pgvz
       im.onerror=()=>console.warn('공통 아이템 이미지 로드 실패:',name);
       const imageId=entry.imageId||entry.driveFileId;
       if(imageId){
-        jobs.push({id:imageId,i});
+        jobs.push({id:imageId,i,data:entry.iconData});
       }else{
         // 이전 API 응답과의 호환 경로
         im.src=entry.imageUrl;
       }
     });
+    jobs.sort((a,b)=>Number(isBasicItem(b.i))-Number(isBasicItem(a.i)));
     loadIcons(jobs,version);
     // 브라우저 개인 아이템은 서버 공통 목록과 별도로 유지합니다.
     localEntries.forEach(entry=>{
