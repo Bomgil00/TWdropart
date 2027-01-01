@@ -2756,7 +2756,7 @@ $('png').onclick=()=>{
 </script>
 <script>
 /* Google Apps Script 공통 아이템 연동. 배포 후 아래 URL만 본인의 /exec 주소로 교체하세요. */
-const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyfhAJqmC0ovmT8f1YB5UMxEJDitCI8EPmt4zL01giUNxTf14ROcjg-8Jyy6mQSH_hB/exec';
+const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby-SkvrA23f2QFBSVIF09eiqMI0ucuhaGneIamQXmz5KNk3BOZaGjAI-2krAtyypEmO/exec';
 (function(){
   const modal=document.getElementById('adminManagerModal');
   const frame=document.getElementById('adminManagerFrame');
@@ -3000,16 +3000,49 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyfhAJq
       if(!statsEl)return;
       statsEl.textContent='접속 중 '+(statsEl.dataset.online!==undefined?statsEl.dataset.online+'명':'…')+' · 오늘 방문 '+(statsEl.dataset.today?statsEl.dataset.today+'명':'…')+' · 누적 방문 '+(statsEl.dataset.total?statsEl.dataset.total+'명':'…')+([statsEl.dataset.visit,statsEl.dataset.heartbeat].includes('delay')?' · 갱신 지연':'');
     }
+    const visitorKey='dropArtDailyVisitorId';
+    const validVisitor=id=>typeof id==='string' && /^[A-Za-z0-9_-]{20,80}$/.test(id);
+    let memoryId='';
     function getVisitorId(){
-      const key='dropArtDailyVisitorId';
-      try{
-        const saved=localStorage.getItem(key);
-        if(saved && /^[A-Za-z0-9_-]{20,80}$/.test(saved))return saved;
+      let saved='',session='';
+      try{saved=localStorage.getItem(visitorKey)}catch{}
+      const hosted=location.protocol==='https:' && ['twdropart.xyz','www.twdropart.xyz'].includes(location.hostname);
+      if(hosted)try{
+        session=document.cookie.match(/(?:^|; *)twdaVisitSession=([A-Za-z0-9_-]{20,80})(?:;|$)/)?.[1]||'';
       }catch{}
-      const id=window.crypto?.randomUUID?.().replace(/-/g,'') ||
+      // 기존 방문 ID를 탭과 www/기본 주소에서 공유. 새 ID를 매번 만들지 않는다.
+      const id=session || (validVisitor(saved)?saved:memoryId) ||
+        window.crypto?.randomUUID?.().replace(/-/g,'') ||
         'visitor'+Date.now().toString(36)+Math.random().toString(36).slice(2).padEnd(12,'0');
-      try{localStorage.setItem(key,id)}catch{}
+      memoryId=id;
+      if(hosted&&!session)try{
+        document.cookie='twdaVisitSession='+id+'; Domain=twdropart.xyz; Path=/; Secure; SameSite=Strict';
+      }catch{}
+      if(id!==saved)try{localStorage.setItem(visitorKey,id)}catch{}
       return id;
+    }
+    async function singleTab(name,fn){
+      if(!navigator.locks)return fn();
+      let entered=false;
+      try{return await navigator.locks.request(name,()=>{entered=true;return fn()})}
+      catch(e){if(entered)throw e;return fn()}
+    }
+    // 여러 탭이 동시에 열리면 하나만 요청하고, 같은 ID의 최신 응답을 공유한다.
+    function sendPresence(){
+      return singleTab('twda-presence',async()=>{
+        const id=getVisitorId(),key='twdaPresenceResultV1';
+        try{
+          const recent=JSON.parse(localStorage.getItem(key));
+          const age=Date.now()-recent.time;
+          if(recent.id===id && age>=0 && age<12000 && Number.isSafeInteger(recent.online) && recent.online>0)
+            return {ok:true,online:recent.online};
+        }catch{}
+        const p=await requestData({action:'heartbeat',clientId:id});
+        if(p?.ok && Number.isSafeInteger(p.online) && p.online>0 && id===getVisitorId()){
+          try{localStorage.setItem(key,JSON.stringify({id,time:Date.now(),online:p.online}))}catch{}
+        }
+        return p;
+      });
     }
     const lastStatsKey='dropArtVisitSnapshotV2';
     const kstDay=()=>new Date(Date.now()+32400000).toISOString().slice(0,10);
@@ -3026,14 +3059,14 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyfhAJq
         renderVisitStats();
       }
     }catch{}
-    function poll(action,id,fields,interval){
+    function poll(action,fields,interval){
       let timer,busy=false,failures=0,stopped=false;
       async function tick(){
         clearTimeout(timer);
         if(stopped||busy||document.hidden)return;
         busy=true;
         try{
-          const p=await requestData({action,clientId:id});
+          const p=action==='heartbeat'?await sendPresence():await requestData({action,clientId:getVisitorId()});
           if(!p?.ok||!fields.every(f=>Number.isFinite(p[f])))throw Error();
           for(const f of fields)statsEl.dataset[f]=p[f].toLocaleString();
           if(action==='visit'){
@@ -3059,11 +3092,17 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyfhAJq
     }
     if(statsEl){
       // 첫 방문에 여러 탭이 동시에 열려도 같은 ID를 사용합니다.
-      let visitorId;
-      try{visitorId=await navigator.locks.request('dropArtDailyVisitorId',getVisitorId)}
-      catch{visitorId=getVisitorId()}
-      refreshVisits=poll('visit',visitorId,['today','total'],300000);
-      poll('heartbeat',visitorId,['online'],30000);
+      const activeId=await singleTab(visitorKey,getVisitorId);
+      try{
+        const recent=JSON.parse(localStorage.getItem('twdaPresenceResultV1'));
+        const age=Date.now()-recent.time;
+        if(recent.id===activeId && age>=0 && age<30000 && Number.isSafeInteger(recent.online) && recent.online>0){
+          statsEl.dataset.online=recent.online.toLocaleString();
+          renderVisitStats();
+        }
+      }catch{}
+      poll('heartbeat',['online'],30000);
+      refreshVisits=poll('visit',['today','total'],300000);
     }
   });
 })();
