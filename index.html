@@ -3326,7 +3326,7 @@ new ResizeObserver(()=>{if(!paletteWindow.hidden)placeWindow(paletteWindow.offse
 window.addEventListener('resize',()=>{if(!paletteWindow.hidden)placeWindow(paletteWindow.offsetLeft,paletteWindow.offsetTop)});
 window.addEventListener('keydown',e=>{
  if(!paint()||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||$('adminManagerModal').style.display==='flex'||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
- if(e.code==='KeyP'){e.preventDefault();togglePalette(paletteWindow.hidden)}
+ if(e.code==='KeyP'&&!e.shiftKey){e.preventDefault();togglePalette(paletteWindow.hidden)}
  if(e.key==='Escape'&&!paletteWindow.hidden&&!anchor ){e.stopImmediatePropagation();togglePalette(false)}
 },true);
 $('toolHint').insertAdjacentHTML('afterend','<label id="emptyRow" class="line"><input type="checkbox" id="emptyOnly" style="flex:none;margin:0"> 빈칸만 그리기</label>');
@@ -3342,13 +3342,13 @@ $('copyLayer').onclick=()=>structural(()=>{
 const viewport=$('scroll'),frame=document.createElement('div'),mapBox=document.createElement('div');
 frame.style.position='relative';viewport.before(frame);frame.append(viewport);
 mapBox.id='miniBox';mapBox.hidden=true;
-mapBox.innerHTML='<div id="miniHead"><b>미니맵</b><kbd class="shortcutChip" aria-hidden="true">M</kbd><button type="button" aria-label="미니맵 접기" id="miniToggle">−</button></div><div id="miniSurface"><canvas id="miniArt"></canvas><i id="miniView"></i></div>';
+mapBox.innerHTML='<div id="miniHead"><b>미니맵</b><kbd class="shortcutChip" aria-hidden="true">N</kbd><button type="button" aria-label="미니맵 접기" id="miniToggle">−</button></div><div id="miniSurface"><canvas id="miniArt"></canvas><i id="miniView"></i></div>';
 frame.append(mapBox);
 const mapCanvas=$('miniArt'),surface=$('miniSurface');
 let mapDirty=true,mapFrame=0,folded=false;
-$('miniToggle').title='미니맵 접기·펼치기 (M)';
+$('miniToggle').title='미니맵 접기·펼치기 (N)';
 window.addEventListener('keydown',e=>{
- if(e.code!=='KeyM'||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||mapBox.hidden||document.querySelector('dialog[open]')||$('adminManagerModal').style.display==='flex'||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ if(e.code!=='KeyN'||e.shiftKey||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||mapBox.hidden||document.querySelector('dialog[open]')||$('adminManagerModal').style.display==='flex'||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
  e.preventDefault();$('miniToggle').click();
 });
 function requestMap(dirty=true){
@@ -3418,6 +3418,7 @@ function setTool(t){
  $('shapeControls').hidden=t!=='Shape';
  $('eraseRow').hidden=!(t==='Draw'&&paintTool==='eraser');
  $('labMirror').parentElement.hidden=t!=='Draw'||paintTool!=='brush';
+ $('toolHint').classList.toggle('keyInstruction',['Draw','Line','Shape'].includes(t));
  $('toolHint').textContent=({Draw:'Shift + 드래그로 직선을 그립니다.',PickItem:'가져올 아이템을 클릭하세요.',Line:'Shift로 가로 · 세로 · 45° 대각선 고정',Shape:'드래그로 크기 조절 · Shift로 가로세로 고정'})[t]||'';
  if(t!=='Draw'){paintBrushHide();c.style.cursor='crosshair'}
  msg('드래그로 영역을 선택하세요.');
@@ -3628,7 +3629,7 @@ for(const name of ['pointerdown','pointermove','pointerup','pointercancel','lost
    if(tool==='PickItem'){
     const v=composite().get(key(p.x,p.y));
     if(v===undefined){$('toolHint').textContent='빈칸입니다. 아이템을 클릭하세요.';return}
-    paintSelected=v;remember(v);drawPaintItems();setPaintTool('brush');setTool('Draw');$('toolHint').textContent=itemNames[v]+' 선택됨';return;
+    paintSelected=v;remember(v);drawPaintItems();setPaintTool('brush');setTool('Draw');$('toolHint').classList.remove('keyInstruction');$('toolHint').textContent=itemNames[v]+' 선택됨';return;
    }
    if(straight||tool==='Line'||tool==='Shape'){
     paintBrushHide();anchor={...p,end:p,id:e.pointerId,kind:tool==='Shape'?$('shapeKind').value:'Line'};
@@ -3708,11 +3709,161 @@ window.addEventListener('keydown',e=>{
  if(anchor){if(e.key==='Escape')cancelAreaDrag();return;}
  let id;
  if(e.ctrlKey||e.metaKey){
-  id=({c:'labCopy',v:'labPaste'})[k];
- }else if(e.key==='Delete')id='labDelete';
+  if(!e.shiftKey&&!e.altKey)id=({c:'labCopy',v:'labPaste'})[k];
+ }else if(e.key==='Delete'&&!e.shiftKey&&!e.altKey)id='labDelete';
  else if(e.key==='Escape')return $('labDraw').click();
  if(!id||id.startsWith('lab')&&tool!=='Area')return;
  e.preventDefault();pending='';$(id).click();
+});
+function changeSize(by){
+ const el=$(tool==='Line'?'lineWidth':'paintBrushSize');
+ if(by>0)el.stepUp();else el.stepDown();
+ el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function selectLayer(delta){
+ const row=$('stackList').children[layers.length-1-active-delta];
+ row?.firstElementChild.click();
+}
+function toggleHighlight(){
+ const el=$('focusItem'),name=itemNames[paintSelected];
+ el.value=el.value===name?'':name||'';el.dispatchEvent(new Event('change'));
+}
+function changeGrid(){
+ const prefix=paint()?'paint':'grid';
+ const shape=$(prefix+'Shape').value==='iso'?'square':'iso';
+ document.querySelector('#'+prefix+'ShapeButtons button[data-shape="'+shape+'"]')?.click();
+}
+const commands=[
+ ['그림판 도구','B','그리기','labDraw'],
+ ['그림판 도구','E','지우개','eraserTool'],
+ ['그림판 도구','M','영역 선택','labArea'],
+ ['그림판 도구','G','페인트통','labFill'],
+ ['그림판 도구','I','스포이드','labPickItem'],
+ ['그림판 도구','L','직선','labLine'],
+ ['그림판 도구','U','도형','labShape'],
+ ['그림판 도구','[','크기 줄이기',()=>changeSize(-1)],
+ ['그림판 도구',']','크기 늘리기',()=>changeSize(1)],
+ ['그림판 도구','Shift+B','브러시 모양 전환',()=>$($('roundTip').getAttribute('aria-pressed')==='true'?'squareTip':'roundTip').click()],
+ ['그림판 도구','Shift+D','대칭 전환',()=>{
+  if(tool!=='Draw'||paintTool!=='brush')$('labDraw').click();
+  const a=[...$('labMirror').querySelectorAll('[data-mirror]')];a[(a.findIndex(b=>b.dataset.mirror===mirrorMode)+1)%a.length].click();
+ }],
+ ['그림판 도구','Shift+E','빈칸만 그리기','emptyOnly'],
+ ['선택 편집','Ctrl+A','전체 선택',()=>{
+   setTool('Area');area={x:0,y:0,w:paintCols,h:paintRows};renderPaint(false);msg('전체 선택');
+ }],
+ ['선택 편집','Ctrl+D','선택 해제',()=>{resetRegion();$('itemResponse').textContent='';renderPaint(false);msg('선택 해제')}],
+ ['선택 편집','Shift+M','같은 아이템 전체 선택','selectSame'],
+ ['선택 편집','V','선택 영역 이동','labMove'],
+ ['선택 편집','R','선택 영역 90° 회전','labTurn'],
+ ['선택 편집','Shift+R','선택 영역 좌우 반전','labFlip'],
+ ['레이어 · 전체 편집','Shift+N','레이어 추가','newLayer'],
+ ['레이어 · 전체 편집','Shift+J','레이어 복제','copyLayer'],
+ ['레이어 · 전체 편집','Shift+Delete','선택 레이어 삭제',()=>{
+   if(!$('dropLayer').disabled&&confirm('선택한 레이어를 삭제할까요?'))$('dropLayer').click();
+ }],
+ ['레이어 · 전체 편집','H','레이어 표시·숨김',()=>$('stackList').children[layers.length-1-active].lastElementChild.click()],
+ ['레이어 · 전체 편집','Alt+↑','위 레이어 선택',()=>selectLayer(1)],
+ ['레이어 · 전체 편집','Alt+↓','아래 레이어 선택',()=>selectLayer(-1)],
+ ['레이어 · 전체 편집','Shift+H','전체 좌우 반전','flipAllX'],
+ ['레이어 · 전체 편집','Shift+V','전체 상하 반전','flipAllY'],
+ ['레이어 · 전체 편집','Shift+X','전체 제거 (확인 후 실행)','clearAll'],
+ ['격자 · 보기','Q','격자 형태 전환',changeGrid,true],
+ ['격자 · 보기',"Ctrl+'",'눈금 표시·숨김','gridLinesToggle',true],
+ ['격자 · 보기','0','화면 맞춤','fitZoom',true],
+ ['격자 · 보기','F','전체 화면','fullMode',true],
+ ['제작 도우미','T','원본 밑그림 표시','traceOn'],
+ ['제작 도우미','Shift+T','밑그림 이미지 선택','traceOpen'],
+ ['제작 도우미','A','선택 아이템 강조 전환',toggleHighlight],
+ ['제작 도우미','K','선택 아이템 잠금 전환','lockItem'],
+ ['제작 도우미','C','원본과 결과 비교','labShow',true],
+ ['제작 도우미','Shift+K','아이템 일괄 교체 열기',()=>{
+   swaps.open=true;togglePalette(true);swaps.scrollIntoView({block:'nearest'});
+ }],
+ ['파일','Ctrl+S','작업 파일 저장','savePaintDraft'],
+ ['파일','Ctrl+O','작업 파일 불러오기','loadPaintDraft'],
+ ['파일','Ctrl+Shift+S','PNG 저장','png',true]
+];
+function eventChord(e){
+ const key=({Digit0:'0',Numpad0:'0',ArrowUp:'↑',ArrowDown:'↓',Delete:'Delete',Quote:"'",BracketLeft:'[',BracketRight:']'})[e.code]||(/^Key[A-Z]$/.test(e.code)?e.code.slice(3):/^Digit[1-9]$/.test(e.code)?e.code.slice(5):'');
+ return (e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+key;
+}
+const usable=k=>/^(Shift\+)?[A-Z0-9]$/.test(k)&&!['P','N','Shift+P'].includes(k);
+const keyStore='dropart.customKeys.v1';
+let binding=commands.map(c=>c[1]);
+try{
+ const saved=JSON.parse(localStorage.getItem(keyStore));
+ if(saved?.length===binding.length&&new Set(saved).size===binding.length&&binding.every((k,i)=>saved[i]===k||usable(saved[i])))binding=saved;
+}catch{}
+const hintSwitch=document.createElement('button');
+hintSwitch.type='button';hintSwitch.id='hintSwitch';hintSwitch.setAttribute('role','switch');
+hintSwitch.innerHTML='단축키 표시 <kbd class="shortcutChip">⇧P</kbd><span aria-hidden="true"></span>';
+$('keyOpen').after(hintSwitch);
+document.querySelector('.previewtop').append(document.querySelector('.zoomtools'));
+let hintsVisible=read('dropArtShowHints',true)!==false;
+function updateHints(){
+ document.body.classList.toggle('hideHints',!hintsVisible);
+ hintSwitch.setAttribute('aria-checked',String(hintsVisible));
+ for(const id of ['keyOpen','paletteOpen','miniToggle','undoPaint','redoPaint']){
+  const node=$(id);node.dataset.fullTitle??=node.title;
+  node.title=hintsVisible?node.dataset.fullTitle:node.dataset.fullTitle.replace(/ \([^)]*\)$/,'');
+ }
+ refreshTitles();
+}
+window.addEventListener('keydown',e=>{
+ if(e.code!=='KeyP'||!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.isComposing||e.defaultPrevented||
+ document.querySelector('dialog[open]')||$('adminManagerModal').style.display==='flex'||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ e.preventDefault();hintSwitch.click();
+});
+hintSwitch.onclick=()=>{hintsVisible=!hintsVisible;write('dropArtShowHints',hintsVisible);updateHints()};
+function refreshTitles(){
+ const hints=new Map();
+ function add(el,key){
+  if(el)hints.set(el,[...(hints.get(el)||[]),key.replaceAll('Shift+','⇧')]);
+ }
+ commands.forEach(([,def,name,target],i)=>{
+  const k=binding[i];
+  if(typeof target==='string'&&$(target))$(target).title=hintsVisible?name+' ('+k+')':name;
+  switch(def){
+   case 'Q':for(const id of ['gridShapeButtons','paintShapeButtons'])add($(id).closest('.field')?.querySelector('label'),k);break;
+   case "Ctrl+'":add(document.querySelector('.gridLinesToggleField label:not(.switchToggle)')||document.querySelector('.gridLinesToggleField').firstElementChild,k);break;
+   case 'Shift+D':add($('labMirror').parentElement,k);break;
+   case 'Shift+B':add($('tipShape').firstElementChild,k);break;
+   case 'Shift+E':add($('emptyRow'),k);break;
+   case 'Shift+Delete':add($('dropLayer'),k);break;
+   case 'Alt+↑':case 'Alt+↓':case 'H':add($('layerName').parentElement,k);break;
+   case 'T':add($('traceOn').parentElement,k);break;
+   case 'A':add(document.querySelector('label[for=focusItem]'),k);break;
+   case 'Shift+K':add(swaps.querySelector('summary'),k);break;
+   case '[':case ']':for(const id of ['paintBrushSize','lineWidth'])add(document.querySelector('label[for='+id+']'),k);break;
+   case 'Ctrl+A':case 'Ctrl+D':add($('labTip'),k);break;
+   default:if(typeof target==='string')add($(target),k);
+  }
+ });
+ for(const [id,key] of Object.entries({labCopy:'Ctrl+C',labPaste:'Ctrl+V',labDelete:'Del',undoPaint:'Ctrl+Z',redoPaint:'Ctrl+Y'}))add($(id),key);
+ for(const [el,keys] of hints){
+  el.dataset.hint=keys.join(' · ');
+  el.classList.add(el.matches('button')?'hintButton':'hintText');
+ }
+}
+updateHints();
+
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||paintDrawing||anchor||document.querySelector('dialog[open]')||$('adminManagerModal').style.display==='flex'||e.target.closest('input:not([type=range]):not([type=checkbox]):not([type=button]),textarea,select,[contenteditable=true]'))return;
+ const i=binding.indexOf(eventChord(e));
+ if(i<0)return;
+ const [,def,,target,global]=commands[i];
+ if(!global&&!paint())return;
+ e.preventDefault();
+ if(e.repeat&&!['[',']'].includes(def))return;
+ if(['labTurn','labFlip','labMove'].includes(target)&&!area){if(tool!=='Area')setTool('Area');msg('영역을 먼저 선택하세요.');return}
+ if(typeof target==='function')target();else $(target).click();
+},true);
+window.dropArtKeys=[];
+commands.forEach(([group,,label],i)=>{
+ const list=window.dropArtKeys;
+ if(list.at(-1)?.[0]!==group)list.push([group]);
+ list.at(-1).push([label,binding[i]]);
 });
 function save(){
  if(!paintInitialized||!itemNames.length)return;
@@ -4147,7 +4298,34 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY7zOL
 #keyHelp{margin:auto;width:min(540px,94vw);max-height:85dvh;overflow:auto;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 60px #140b3233}
 #keyHelp::backdrop{background:#110d2470}
 #keyHelp header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);font-size:18px;background:var(--surface)}
+.previewtop #hintSwitch{grid-area:2/3;display:flex;justify-self:end;align-items:center;justify-content:flex-end;gap:5px;font-size:11px;font-weight:600;color:var(--muted);background:transparent;border:none;padding:2px 0;min-height:24px;white-space:nowrap;box-shadow:none}
+#hintSwitch span{display:block;width:30px;height:17px;border-radius:14px;background:#918b9f;padding:2px;box-sizing:border-box}
+#hintSwitch span:before{content:'';display:block;width:13px;height:13px;border-radius:50%;background:white}
+#hintSwitch[aria-checked=true] span{background:var(--accent-strong)}
+#hintSwitch[aria-checked=true] span:before{transform:translateX(13px)}
+.previewtop #summary{grid-area:3/1/4/-1}
+.previewtop .zoomtools{grid-area:4/1/5/-1;margin:0;min-width:0}
+@media(min-width:990px){
+ .previewtop{grid-template-columns:minmax(0,1fr) auto auto}
+ .previewtop #summary{grid-area:3/2/4/4}
+ .previewtop .zoomtools{grid-area:2/1/4/2;align-self:end;flex-wrap:nowrap;white-space:nowrap}
+ .previewtop .zoomtools input[type=range]{min-width:50px;flex:0 1 auto}
+ .previewtop .zoomtools button{flex-shrink:0}
+}
+body:not(.hideHints) .hintButton{position:relative!important;padding-bottom:18px!important}
+body:not(.hideHints) .hintButton::after,body:not(.hideHints) .hintText::after{content:attr(data-hint);font:600 10px/13px system-ui;letter-spacing:0;color:inherit;opacity:.78;white-space:nowrap;pointer-events:none}
+body:not(.hideHints) .hintButton::after{position:absolute;bottom:2px;left:50%;transform:translateX(-50%)}
+body:not(.hideHints) .hintText::after{margin-left:4px;display:inline-block}
+body:not(.hideHints) .toolTile.hintButton{padding-bottom:7px!important}
+body:not(.hideHints) .toolTile.hintButton::after{left:auto;right:4px;top:3px;bottom:auto;transform:none}
+body:not(.hideHints) #toolsHeader .hintButton{min-width:44px;height:46px;line-height:22px}
+body:not(.hideHints) #labTip.hintText::after{display:block;margin:4px 0 0}
+body.hideHints :is(.shortcutChip,.keyInstruction,label[for=zoom] strong,label[for=paintBrushSize] strong){display:none!important}
+@media(max-width:480px){.previewtop #hintSwitch{font-size:10px;gap:3px}body:not(.hideHints) .hintButton::after{font-size:9px}}
+
 #keyClose{padding:0;width:32px;height:32px;line-height:1;font-size:22px}
+
+
 #keyGroups{padding:0 20px 20px}
 #keyGroups h3{font-size:14px;color:var(--text);margin:17px 0 6px}
 #keyGroups div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;color:var(--muted);font-size:13px}
@@ -4157,11 +4335,12 @@ const DROPART_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY7zOL
 (()=>{
  const help=document.getElementById('keyHelp');
  const keyGroups=$('keyGroups');const groups=[
- ['화면 조작',['미니맵 접기·펼치기','M'],['화면 이동','스페이스바 + 드래그'],['마우스 위치 기준 확대·축소','Ctrl + 휠'],['화면 스크롤','휠'],['단축키 안내 열기','?'],['안내창 닫기','Esc']],
+ ['화면 조작',['단축키 표시 켜기·끄기','Shift + P'],['미니맵 접기·펼치기','N'],['화면 이동','스페이스바 + 드래그'],['마우스 위치 기준 확대·축소','Ctrl + 휠'],['화면 스크롤','휠'],['단축키 안내 열기','?'],['안내창 닫기','Esc']],
  ['이미지 불러오기',['클립보드 이미지 붙여넣기','Ctrl + V']],
  ['그림판 편집',['아이템 팔레트 열기·닫기','P'],['실행 취소 · 그리는 중인 획 포함','Ctrl + Z'],['다시 실행','Ctrl + Y'],['다시 실행','Ctrl + Shift + Z'],['브러시 크기·선 굵기 조절','Alt + 휠'],['선택한 레이어에서 지우기','우클릭 · 우클릭 드래그'],['연필·지우개로 직선 작업','Shift + 드래그'],['직선 방향을 45° 단위로 고정','Shift + 드래그'],['정사각형·원 그리기','Shift + 도형 드래그']],
  ['영역 선택 도구',['선택 영역 이동','영역 안쪽 드래그'],['기존 영역 안에서 새로 선택','Shift + 드래그'],['선택 영역 복사','Ctrl + C'],['복사한 영역 배치','Ctrl + V 후 클릭'],['선택 영역 삭제','Delete'],['영역 드래그 취소','Esc']]
  ];
+ groups.unshift(...window.dropArtKeys);
  for(const [title,...rows] of groups){
   const h=document.createElement('h3');h.textContent=title;keyGroups.append(h);
   for(const [action,keys] of rows){
