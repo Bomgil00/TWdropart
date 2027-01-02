@@ -2148,7 +2148,7 @@ function drawPaintItems(){
  });
  window.Lab?.showRecent();window.Lab?.refreshActions();
 }
-function paintGeometry(){let iso=$('paintShape').value==='iso',tw=42,ratio=.23,th=tw*ratio,cw=iso?tw/2:tw,ch=iso?th:tw,pad=24,baseW=iso?(paintCols+paintRows+2)*cw:paintCols*tw,baseH=iso?(paintCols+paintRows+2)*ch:paintRows*tw,W=baseW+pad*2,H=baseH+pad*2;return{iso,tw,th,cw,ch,rowH:tw,W,H,pad,baseW,baseH}}
+function paintGeometry(){let iso=$('paintShape').value==='iso',tw=42,ratio=.25,th=tw*ratio,cw=iso?tw/2:tw,ch=iso?th:tw,pad=24,baseW=iso?(paintCols+paintRows+2)*cw:paintCols*tw,baseH=iso?(paintCols+paintRows+2)*ch:paintRows*tw,W=baseW+pad*2,H=baseH+pad*2;return{iso,tw,th,cw,ch,rowH:tw,W,H,pad,baseW,baseH}}
 
 function drawGridOverlay(cols,rows,cellW,cellH,offsetX=0,offsetY=0,iso=false){
  if(!showGridLines)return;
@@ -2310,7 +2310,7 @@ function renderPaint(updateUI=true,clean=false){
  if(!clean){window.Lab?.outline(g);window.Lab?.requestMap()}
 }
 const PAINT_DRAFT_KEY='dropArtPaintDraft_lab1';let paintDraftTimer=null;
-function paintDraftObject(){return{version:1,...window.Lab?.layerDraft(),cols:paintCols,rows:paintRows,shape:$('paintShape').value,ratio:23,selected:itemNames[paintSelected]||'',placed:[...(window.Lab?.composite()??paintPlaced).entries()].map(([key,index])=>[key,itemNames[index]||''])}}
+function paintDraftObject(){return{version:1,...window.Lab?.layerDraft(),cols:paintCols,rows:paintRows,shape:$('paintShape').value,ratio:25,selected:itemNames[paintSelected]||'',placed:[...(window.Lab?.composite()??paintPlaced).entries()].map(([key,index])=>[key,itemNames[index]||''])}}
 function savePaintDraftLocal(){if(window.Lab)return Lab.save();try{localStorage.setItem(PAINT_DRAFT_KEY,JSON.stringify(paintDraftObject()))}catch(e){}}
 async function savePaintDraft(){const contents=JSON.stringify(paintDraftObject(),null,2);if(window.showSaveFilePicker){try{const handle=await window.showSaveFilePicker({id:'drop-art-draft',suggestedName:'drop-art-draft.json',types:[{description:'Drop Art project',accept:{'application/json':['.json']}}]});const writable=await handle.createWritable();await writable.write(contents);await writable.close();$('status').textContent='저장 완료 · '+handle.name;return}catch(e){if(e&&e.name==='AbortError')return;$('status').textContent='작업 파일을 저장할 수 없습니다.';return}}try{const blob=new Blob([contents],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='drop-art-draft.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('status').textContent='작업 파일을 내려받았습니다.'}catch(e){$('status').textContent='작업 파일을 저장할 수 없습니다.'}}
 function schedulePaintDraftSave(){if($('mode').value!=='paint')return;clearTimeout(paintDraftTimer);paintDraftTimer=setTimeout(savePaintDraftLocal,350)}
@@ -2569,7 +2569,7 @@ $('imageColorList').addEventListener('click',e=>{
 function renderImageMode(exporting=false){
  const cols=Math.max(4,Math.min(256,+$('cols').value||64));
  const rows=Math.max(4,Math.min(256,+$('rows').value||64));
- const iso=$('gridShape').value==='iso',tw=24,th=tw*.23,cw=iso?tw/2:tw,ch=iso?th:tw,pad=24;
+ const iso=$('gridShape').value==='iso',tw=24,th=tw*.25,cw=iso?tw/2:tw,ch=iso?th:tw,pad=24;
  const W=(iso?(cols+rows+2)*cw:cols*tw)+pad*2;
  const H=(iso?(cols+rows+2)*ch:rows*tw)+pad*2;
  const outScale=Math.min(999/tw,8192/Math.max(W,H),Math.sqrt((img||exporting===true?24000000:4194304)/(W*H)));
@@ -2627,7 +2627,7 @@ function renderImageMode(exporting=false){
  $('materialTotal').textContent='';$('materialBreakdown').replaceChildren();$('status').textContent='';
  updateZoom();
 }
-function render(){if($('mode').value==='paint'){renderPaint();return;}if($('mode').value==='image'){renderImageMode();return;}prepareNearestPalette();let cols=Math.max(4,Math.min(256,+$('cols').value||32)),rows=Math.max(4,Math.min(256,+$('rows').value||24)),tw=999,mode=$('mode').value,iso=mode==='iso',bounds=img?imageBounds(img):null;let th=tw*.23,cw=iso?tw/2:tw,ch=iso?th:tw;cells=[];let W=iso?(cols+rows+2)*cw:cols*cw,H=iso?(cols+rows+2)*ch:rows*ch,outputScale=Math.min(1,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));c.width=Math.max(1,Math.floor(W*outputScale));c.height=Math.max(1,Math.floor(H*outputScale));updateZoom();ctx.setTransform(outputScale,0,0,outputScale,0,0);ctx.clearRect(0,0,W,H);if(!img){if(!paintInitialized){paintPlaced.clear();paintHistory=[];paintRedo=[];paintCols=cols;paintRows=rows;$('paintCols').value=cols;$('paintRows').value=rows;$('paintColsText').textContent=cols+'개';$('paintRowsText').textContent=rows+'개';$('paintShape').value=iso?'iso':'square';}$('materialTotal').textContent='\uCD1D \uC7AC\uB8CC: 0\uAC1C';updateMaterialBreakdown();$('paintItemCountTotal').textContent='전체 배치 아이템: 0개';$('paintItemCountBreakdown').textContent='아직 배치된 아이템이 없습니다.';ctx.fillStyle='#777';ctx.font='16px sans-serif';ctx.textAlign='center';if(showGridLines){if(iso)drawGridOverlay(cols,rows,cw,ch,0,0,true);else drawTenCellGuides(cols,rows,cw,ch,0,0);}$('summary').textContent='';return}let requestedAngle=+$('imageRotation').value||0,angle=requestedAngle*Math.PI/180,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height;
+function render(){if($('mode').value==='paint'){renderPaint();return;}if($('mode').value==='image'){renderImageMode();return;}prepareNearestPalette();let cols=Math.max(4,Math.min(256,+$('cols').value||32)),rows=Math.max(4,Math.min(256,+$('rows').value||24)),tw=999,mode=$('mode').value,iso=mode==='iso',bounds=img?imageBounds(img):null;let th=tw*.25,cw=iso?tw/2:tw,ch=iso?th:tw;cells=[];let W=iso?(cols+rows+2)*cw:cols*cw,H=iso?(cols+rows+2)*ch:rows*ch,outputScale=Math.min(1,8192/Math.max(W,H),Math.sqrt(24000000/(W*H)));c.width=Math.max(1,Math.floor(W*outputScale));c.height=Math.max(1,Math.floor(H*outputScale));updateZoom();ctx.setTransform(outputScale,0,0,outputScale,0,0);ctx.clearRect(0,0,W,H);if(!img){if(!paintInitialized){paintPlaced.clear();paintHistory=[];paintRedo=[];paintCols=cols;paintRows=rows;$('paintCols').value=cols;$('paintRows').value=rows;$('paintColsText').textContent=cols+'개';$('paintRowsText').textContent=rows+'개';$('paintShape').value=iso?'iso':'square';}$('materialTotal').textContent='\uCD1D \uC7AC\uB8CC: 0\uAC1C';updateMaterialBreakdown();$('paintItemCountTotal').textContent='전체 배치 아이템: 0개';$('paintItemCountBreakdown').textContent='아직 배치된 아이템이 없습니다.';ctx.fillStyle='#777';ctx.font='16px sans-serif';ctx.textAlign='center';if(showGridLines){if(iso)drawGridOverlay(cols,rows,cw,ch,0,0,true);else drawTenCellGuides(cols,rows,cw,ch,0,0);}$('summary').textContent='';return}let requestedAngle=+$('imageRotation').value||0,angle=requestedAngle*Math.PI/180,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height;
 let rw=Math.max(1,Math.ceil(Math.abs(sw*Math.cos(angle))+Math.abs(sh*Math.sin(angle))));
 let rh=Math.max(1,Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(angle))));
 let source=document.createElement('canvas');source.width=rw;source.height=rh;
@@ -3729,9 +3729,9 @@ function compare(){
  if(paint())cleanRender(capture);else capture();
  const geom=paint()?paintGeometry():null;
  const g=raw.getContext('2d'),x=geom?paintCols:+$('cols').value,y=geom?paintRows:+$('rows').value,iso=geom?geom.iso:$('gridShape').value==='iso',pad=geom?geom.pad/geom.tw:($('mode').value==='image'?1:0);
- const W=(iso?(x+y+2)/2:x)+2*pad,H=(iso?(x+y+2)*.23:y)+2*pad;
+ const W=(iso?(x+y+2)/2:x)+2*pad,H=(iso?(x+y+2)*.25:y)+2*pad;
  g.scale(raw.width/W,raw.height/H);g.translate(pad,pad);
- if(iso)g.transform(.5,.23,-.5,.23,(y+1)/2,0);
+ if(iso)g.transform(.5,.25,-.5,.25,(y+1)/2,0);
  g.drawImage(sampleCanvas,0,0,x,y);
  const box=$('labPreview');box.style.width=Math.min(innerWidth*.84,innerHeight*.67*w/h,840)+'px';box.style.aspectRatio=w+'/'+h;
  $('labCompare').showModal();$('labSlide').oninput();
