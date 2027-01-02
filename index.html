@@ -3724,9 +3724,9 @@ function selectLayer(delta){
  const row=$('stackList').children[layers.length-1-active-delta];
  row?.firstElementChild.click();
 }
-function toggleHighlight(){
- const el=$('focusItem'),name=itemNames[paintSelected];
- el.value=el.value===name?'':name||'';el.dispatchEvent(new Event('change'));
+function nextHighlight(){
+ const el=$('focusItem');if(!el.options.length)return;
+ el.selectedIndex=(el.selectedIndex+1)%el.options.length;el.dispatchEvent(new Event('change'));
 }
 function changeGrid(){
  const prefix=paint()?'paint':'grid';
@@ -3774,7 +3774,7 @@ const commands=[
  ['격자 · 보기','F','전체 화면','fullMode',true],
  ['제작 도우미','T','원본 밑그림 표시','traceOn'],
  ['제작 도우미','Shift+T','밑그림 이미지 선택','traceOpen'],
- ['제작 도우미','A','선택 아이템 강조 전환',toggleHighlight],
+ ['제작 도우미','A','다음 아이템 강조',nextHighlight],
  ['제작 도우미','K','선택 아이템 잠금 전환','lockItem'],
  ['제작 도우미','C','원본과 결과 비교','labShow',true],
  ['제작 도우미','Shift+K','아이템 일괄 교체 열기',()=>{
